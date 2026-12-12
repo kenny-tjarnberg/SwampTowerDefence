@@ -43,6 +43,19 @@ func _process(_delta: float) -> bool:
 		return false
 	_check(_scene.fog.total() > 0.0, "main scene: demo fog is on the map")
 	_check(_scene.overlay.material != null, "main scene: fog overlay has its shader")
+	# zoom keeps the spot under the mouse still, and stays within its limits
+	var sp := Vector2(900, 200)
+	var before: Vector2 = _scene._screen_to_world(sp)
+	_scene.zoom_at(2.0, sp)
+	_check(_scene.cam.zoom.x == 2.0 and _scene._screen_to_world(sp).distance_to(before) < 0.01,
+			"zoom: the spot under the mouse stays put")
+	for i in 20:
+		_scene.zoom_at(2.0, sp)
+	_check(_scene.cam.zoom.x == _scene.ZOOM_MAX, "zoom: stops at the closest zoom")
+	_scene.pan_by(Vector2(99999, 99999))
+	var b: Rect2 = _scene.isle.bounds_px()
+	_check(_scene.cam.position == _scene.MAP_ORIGIN + b.end, "pan: the camera can't leave the isle")
+	_check(_scene.hud.get_parent() == _scene.ui, "zoom: the text stays put on its own layer")
 	print("\n%d passed, %d failed" % [_passed, _failed])
 	quit(1 if _failed > 0 else 0)
 	return true

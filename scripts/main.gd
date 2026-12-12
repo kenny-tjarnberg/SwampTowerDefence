@@ -5,7 +5,8 @@ extends Node2D
 ##   Enter        start the night (at dusk) / try again (after losing)
 ##   Left mouse   paint fog          Right mouse   clear fog
 ##   Shift+click  debug zap: hurt the drowned under the mouse (until towers exist)
-##   Wheel / [ ]  brush size         W / Shift+W   turn the wind
+##   Wheel, + / - zoom in and out    Middle drag or arrows   pan    Home   reset view
+##   [ ]          brush size         W / Shift+W   turn the wind
 ##   S            wind strength      L             Keeper's Light on/off
 ##   Space        pause              N             one fog step while paused
 ##   T            speed x1 / x4      R             reset the fog
@@ -19,6 +20,10 @@ const KEEPER_LIGHT_RADIUS := 1.5
 const KEEPER_LIGHT_RATE := 1.2
 const ZAP_DAMAGE := 25.0
 const ZAP_RADIUS := 0.7           # tiles
+const ZOOM_MIN := 0.75
+const ZOOM_MAX := 3.0
+const ZOOM_STEP := 1.15           # per wheel notch or key press
+const PAN_SPEED := 600.0          # screen px per second with the arrow keys
 
 var fog := FogGrid.new(IsleMap.WIDTH, IsleMap.HEIGHT)
 var isle: IsleMap
@@ -27,6 +32,13 @@ var cabin: CabinLives
 var director: NightDirector
 var overlay: FogOverlay
 var debug_layer: Node2D
+## The camera looks at the isle; text, the wind vane and the lose screen sit on
+## `ui`, which the camera does not move or zoom.
+var cam: Camera2D
+var ui: CanvasLayer
+var vane_layer: Node2D
+var _home := Vector2.ZERO
+var _dragging := false
 var hud: Label
 var banner: Label
 var title: Label
@@ -75,11 +87,29 @@ func _ready() -> void:
 	debug_layer.draw.connect(_draw_debug)
 	add_child(debug_layer)
 
-	title = _make_label(Vector2(24, 14), 24)
+	cam = Camera2D.new()
+	_home = get_viewport_rect().size / 2.0
+	cam.position = _home
+	add_child(cam)
+	cam.make_current()
+	ui = CanvasLayer.new()
+	ui.layer = 5
+	add_child(ui)
+	vane_layer = Node2D.new()
+	vane_layer.position = MAP_ORIGIN
+	vane_layer.draw.connect(_draw_vane)
+	ui.add_child(vane_layer)
+
+	title =_make_label(Vector2(24, 14), 24)
 	title.text = "What the Bog Takes  ·  lanes and enemies"
 	banner = _make_label(Vector2(24, 46), 16)
 	banner.add_theme_color_override("font_color", Color("e0c48a"))
-	hud = _make_label(Vector2(MAP_ORIGIN.x + isle.bounds_px().end.x + 24, 72), 15)
+	hud = _make_label(Vector2(MAP_ORIGIN.x + isle.bounds_px().end.x + 14, 62), 15)
+	var panel := StyleBoxFlat.new()  # keeps the text readable when the isle is zoomed under it
+	panel.bg_color = Color(0.04, 0.07, 0.07, 0.72)
+	panel.set_content_margin_all(10)
+	panel.set_corner_radius_all(4)
+	hud.add_theme_stylebox_override("normal", panel)
 	_build_lose_screen()
 
 	_keeper_light_index = fog.add_light(isle.cabin_centre(), KEEPER_LIGHT_RADIUS, KEEPER_LIGHT_RATE)
@@ -92,7 +122,7 @@ func _make_label(pos: Vector2, font_size: int) -> Label:
 	l.position = pos
 	l.add_theme_font_size_override("font_size", font_size)
 	l.add_theme_color_override("font_color", Color("c9cdb8"))
-	add_child(l)
+	ui.add_child(l)
 	return l
 
 
@@ -169,6 +199,7 @@ func _on_lost(night: int) -> void:
 
 func _process(delta: float) -> void:
 	_handle_brush(delta)
+	_pan_keys(delta)
 	var running := not paused and director.state != NightDirector.State.LOST
 	if running:
 		_accum += delta * speed
@@ -183,6 +214,7 @@ func _process(delta: float) -> void:
 		director.tick(delta * speed)
 	_update_hud()
 	debug_layer.queue_redraw()
+	vane_layer.queue_redraw()
 	if _shot_path != "":
 		_shot_time -= delta
 		if _shot_time <= 0.0:
@@ -208,11 +240,15 @@ func _mouse_tiles() -> Vector2:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_MIDDLE:
+		_dragging = event.pressed
+	if event is InputEventMouseMotion and _dragging:
+		pan_by(-event.relative / cam.zoom.x)
 	if event is InputEventMouseButton and event.pressed:
 		if event.button_index == MOUSE_BUTTON_WHEEL_UP:
-			brush_radius = minf(brush_radius + 0.5, 4.0)
+			zoom_at(ZOOM_STEP, event.position)
 		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
-			brush_radius = maxf(brush_radius - 0.5, 0.0)
+			zoom_at(1.0 / ZOOM_STEP, event.position)
 		elif event.button_index == MOUSE_BUTTON_LEFT and event.shift_pressed:
 			director.zap(_mouse_tiles(), ZAP_RADIUS, ZAP_DAMAGE)
 	if not (event is InputEventKey and event.pressed and not event.echo):
@@ -253,6 +289,39 @@ func _unhandled_input(event: InputEvent) -> void:
 			overlay.refresh()
 		KEY_F3, KEY_TAB:
 			show_numbers = not show_numbers
+		KEY_EQUAL, KEY_PLUS, KEY_KP_ADD:
+			zoom_at(ZOOM_STEP, get_viewport_rect().size / 2.0)
+		KEY_MINUS, KEY_KP_SUBTRACT:
+			zoom_at(1.0 / ZOOM_STEP, get_viewport_rect().size / 2.0)
+		KEY_HOME, KEY_0:
+			cam.zoom = Vector2.ONE
+			cam.position = _home
+
+
+## Zooms by `factor`, keeping the spot under `screen_pos` (viewport pixels) still.
+func zoom_at(factor: float, screen_pos: Vector2) -> void:
+	var before := _screen_to_world(screen_pos)
+	var z := clampf(cam.zoom.x * factor, ZOOM_MIN, ZOOM_MAX)
+	cam.zoom = Vector2(z, z)
+	pan_by(before - _screen_to_world(screen_pos))
+
+
+func _screen_to_world(screen_pos: Vector2) -> Vector2:
+	return cam.position + (screen_pos - get_viewport_rect().size / 2.0) / cam.zoom.x
+
+
+## Moves the camera, keeping the isle's middle on screen.
+func pan_by(world_delta: Vector2) -> void:
+	var b := isle.bounds_px()
+	var area := Rect2(MAP_ORIGIN + b.position, b.size)
+	cam.position = (cam.position + world_delta).clamp(area.position, area.end)
+
+
+func _pan_keys(delta: float) -> void:
+	var v := Vector2(
+			Input.get_axis("ui_left", "ui_right"), Input.get_axis("ui_up", "ui_down"))
+	if v != Vector2.ZERO:
+		pan_by(v * PAN_SPEED * delta / cam.zoom.x)
 
 
 func _draw_debug() -> void:
@@ -286,22 +355,26 @@ func _draw_debug() -> void:
 		else:
 			debug_layer.draw_polyline(Iso.ellipse(mt, brush_radius + 0.5, 48), col, 1.5)
 		debug_layer.draw_circle(Iso.to_screen(mt), 2.0, col)
+
+
+func _draw_vane() -> void:
+	var font := ThemeDB.fallback_font
 	# wind vane beside the map, drawn lying flat like the map so N/E match the isle
 	var vane := Vector2(isle.bounds_px().end.x + 24 + 110, isle.bounds_px().end.y + 76)
-	debug_layer.draw_polyline(_vane_points(vane, 1.6), Color("3d4a40"), 2.0)
+	vane_layer.draw_polyline(_vane_points(vane, 1.6), Color("3d4a40"), 2.0)
 	for i in 8:
 		var d := Iso.to_screen(Vector2(FogGrid.WIND_DIRS[i]).normalized() * 2.15)
-		debug_layer.draw_string(font, vane + d + Vector2(-8, 5), FogGrid.WIND_NAMES[i],
+		vane_layer.draw_string(font, vane + d + Vector2(-8, 5), FogGrid.WIND_NAMES[i],
 				HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color("6f7b6c"))
 	if fog.wind_strength > 0:
 		var wd := Iso.to_screen(Vector2(fog.wind_vector()).normalized())
 		var n := wd.normalized()
 		var tip := vane + wd * (0.5 + 0.3 * fog.wind_strength)
-		debug_layer.draw_line(vane - wd * 0.6, tip, Color("d8d2a8"), 3.0)
-		debug_layer.draw_line(tip, tip - n.rotated(0.5) * 10.0, Color("d8d2a8"), 3.0)
-		debug_layer.draw_line(tip, tip - n.rotated(-0.5) * 10.0, Color("d8d2a8"), 3.0)
+		vane_layer.draw_line(vane - wd * 0.6, tip, Color("d8d2a8"), 3.0)
+		vane_layer.draw_line(tip, tip - n.rotated(0.5) * 10.0, Color("d8d2a8"), 3.0)
+		vane_layer.draw_line(tip, tip - n.rotated(-0.5) * 10.0, Color("d8d2a8"), 3.0)
 	else:
-		debug_layer.draw_circle(vane, 4.0, Color("d8d2a8"))
+		vane_layer.draw_circle(vane, 4.0, Color("d8d2a8"))
 
 
 func _vane_points(centre: Vector2, radius: float) -> PackedVector2Array:
@@ -339,7 +412,10 @@ func _update_hud() -> void:
 		"Enter        start night / try again",
 		"Left / Right mouse   paint / clear fog",
 		"Shift+click  debug zap the drowned",
-		"Wheel  [ ]   brush size (%.1f)" % brush_radius,
+		"[ ]          brush size (%.1f)" % brush_radius,
+		"Wheel  + -   zoom",
+		"Middle drag or arrows   pan",
+		"Home         reset the view",
 		"W / Shift+W  turn wind    S  strength",
 		"L            Keeper's Light",
 		"Space / N    pause / step",
@@ -367,6 +443,8 @@ func _read_cmdline() -> void:
 			director.rng.seed = int(a.trim_prefix("--seed="))
 		elif a.begins_with("--speed="):
 			speed = float(a.trim_prefix("--speed="))
+		elif a.begins_with("--zoom="):
+			zoom_at(float(a.trim_prefix("--zoom=")), get_viewport_rect().size / 2.0)
 		elif a == "--night":
 			director.start_night()
 
