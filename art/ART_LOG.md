@@ -29,3 +29,5 @@ One line per call. Budget and rules: TRACKER.md.
 | 2026-12-12 | hud/hud_a_journal | gemini-3.1-flash-image | 0.067 | ok, art/source/hud/hud_a_journal.png |
 | 2026-12-12 | hud/hud_b_deck | gemini-3.1-flash-image | 0.067 | ok, art/source/hud/hud_b_deck.png |
 | 2026-12-12 | hud/hud_c_signs | gemini-3.1-flash-image | 0.067 | ok, art/source/hud/hud_c_signs.png |
+| 2026-12-12 | hud/hud_simple_dusk | gemini-3.1-flash-image | 0.067 | ok, art/source/hud/hud_simple_dusk.png |
+| 2026-12-12 | hud/hud_simple_night | gemini-3.1-flash-image | 0.067 | ok, art/source/hud/hud_simple_night.png |
