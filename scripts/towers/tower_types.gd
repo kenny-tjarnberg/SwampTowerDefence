@@ -15,20 +15,21 @@ const LANTERN_COST := {"planks": 3, "glow_dust": 1}
 const UPGRADE_SCRAP := {Stage.T2: 2, Stage.T3: 4, Stage.LENS: 6, Stage.BURNER: 6}
 
 ## Per stage: range in tiles, damage per pulse, seconds between pulses, fog it burns
-## around itself (tiles), art. Doc: range 3, 10 dmg/s, clears fog radius 1; each tier
+## around itself (tiles), height on screen in px (owner: Charlie-sized up to a bit
+## taller, well under the cabin; Charlie is 40, the cabin about 140), art. Doc: range 3, 10 dmg/s, clears fog radius 1; each tier
 ## +30% damage or range. One pulse every 1.5 s of 15 damage = 10 dmg/s (pick).
 const LANTERN := {
-	Stage.T1: {"range": 3.0, "damage": 15.0, "every": 1.5, "burn": 1.0,
+	Stage.T1: {"range": 3.0, "damage": 15.0, "every": 1.5, "burn": 1.0, "height": 44.0,
 		"art": "res://art/towers/lantern_post_1.png"},
-	Stage.T2: {"range": 3.0, "damage": 19.5, "every": 1.5, "burn": 1.0,
+	Stage.T2: {"range": 3.0, "damage": 19.5, "every": 1.5, "burn": 1.0, "height": 50.0,
 		"art": "res://art/towers/lantern_post_2.png"},
-	Stage.T3: {"range": 3.9, "damage": 19.5, "every": 1.5, "burn": 1.0,
+	Stage.T3: {"range": 3.9, "damage": 19.5, "every": 1.5, "burn": 1.0, "height": 56.0,
 		"art": "res://art/towers/lantern_post_3.png"},
 	# Lighthouse Lens: reaches far (pick: +30% range again)
-	Stage.LENS: {"range": 5.1, "damage": 19.5, "every": 1.5, "burn": 1.0,
+	Stage.LENS: {"range": 5.1, "damage": 19.5, "every": 1.5, "burn": 1.0, "height": 62.0,
 		"art": "res://art/towers/lantern_post_lens.png"},
 	# Burner Lantern: hits hard and burns the fog back further (pick)
-	Stage.BURNER: {"range": 3.9, "damage": 25.4, "every": 1.5, "burn": 2.0,
+	Stage.BURNER: {"range": 3.9, "damage": 25.4, "every": 1.5, "burn": 2.0, "height": 54.0,
 		"art": "res://art/towers/lantern_post_burner.png"},
 }
 

@@ -105,7 +105,8 @@ func _ready() -> void:
 	ghost = Sprite2D.new()
 	ghost.texture = preload("res://art/towers/lantern_post_1.png")
 	ghost.centered = false
-	ghost.scale = Vector2(Tower.ART_SCALE, Tower.ART_SCALE)
+	ghost.scale = Vector2(1, 1) * TowerTypes.LANTERN[TowerTypes.Stage.T1].height / 100.0  # tier 1 art is 100 px tall
+	ghost.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	ghost.offset = Vector2(-ghost.texture.get_width() / 2.0, -ghost.texture.get_height() + Tower.FOOT_TO_CENTRE)
 	ghost.visible = false
 	pulse_layer.add_child(ghost)

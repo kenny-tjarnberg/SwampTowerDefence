@@ -9,7 +9,8 @@ extends Node2D
 
 signal pulsed(tower: Tower, hits: int)
 
-const ART_SCALE := 1.071          # the footing fits a 64 x 32 tile
+## Tier 1's scale; each stage is scaled to its own height (TowerTypes.LANTERN).
+const ART_SCALE := 0.44
 const FOOT_TO_CENTRE := 14.0      # art px from the picture's bottom to the tile centre
 const PULSE := preload("res://art/fx/lantern_pulse.png")
 const PULSE_FRAMES := 4
@@ -39,6 +40,7 @@ func setup(p_cell: Vector2i, p_isle: IsleMap, p_fog: FogGrid, p_pulse_layer: Nod
 	_sprite = Sprite2D.new()
 	_sprite.centered = false
 	_sprite.scale = Vector2(ART_SCALE, ART_SCALE)
+	_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS  # shrunk art stays clean
 	add_child(_sprite)
 	_light = fog.add_light(centre(), 1.0, LIGHT_RATE)
 	set_stage(TowerTypes.Stage.T1)
@@ -54,6 +56,8 @@ func set_stage(s: int) -> void:
 	var tex: Texture2D = load(stats.art)
 	_sprite.texture = tex
 	var size := Vector2(tex.get_size())
+	var k: float = stats.height / size.y
+	_sprite.scale = Vector2(k, k)
 	# bottom middle of the art on the tile's front corner, i.e. FOOT_TO_CENTRE below the centre
 	_sprite.offset = Vector2(-size.x / 2.0, -size.y + FOOT_TO_CENTRE)
 	fog.lights[_light]["radius"] = stats.burn
