@@ -15,15 +15,16 @@ extends Node2D
 
 const TICK := 0.1                 # the fog simulation runs 10 times a second
 const BRUSH_RATE := 4.0           # fog levels per second under the brush
-const MAP_ORIGIN := Vector2(408, 124)   # where grid (0, 0)'s top corner sits on screen
+const MAP_ORIGIN := Vector2(800, 40)   # where grid (0, 0)'s top corner sits in the world
 const KEEPER_LIGHT_RADIUS := 1.5
 const KEEPER_LIGHT_RATE := 1.2
 const ZAP_DAMAGE := 25.0
 const ZAP_RADIUS := 0.7           # tiles
-const ZOOM_MIN := 0.75
+const ZOOM_MIN := 0.45
 const ZOOM_MAX := 3.0
 const ZOOM_STEP := 1.15           # per wheel notch or key press
 const PAN_SPEED := 600.0          # screen px per second with the arrow keys
+const HUD_W := 330.0              # the text panel on the right
 
 var fog := FogGrid.new(IsleMap.WIDTH, IsleMap.HEIGHT)
 var isle: IsleMap
@@ -37,7 +38,7 @@ var debug_layer: Node2D
 var cam: Camera2D
 var ui: CanvasLayer
 var vane_layer: Node2D
-var _home := Vector2.ZERO
+var _home_zoom := 1.0
 var _dragging := false
 var hud: Label
 var banner: Label
@@ -88,15 +89,14 @@ func _ready() -> void:
 	add_child(debug_layer)
 
 	cam = Camera2D.new()
-	_home = get_viewport_rect().size / 2.0
-	cam.position = _home
 	add_child(cam)
 	cam.make_current()
+	reset_view()
 	ui = CanvasLayer.new()
 	ui.layer = 5
 	add_child(ui)
 	vane_layer = Node2D.new()
-	vane_layer.position = MAP_ORIGIN
+	vane_layer.position = get_viewport_rect().size - Vector2(HUD_W - 110, 76)
 	vane_layer.draw.connect(_draw_vane)
 	ui.add_child(vane_layer)
 
@@ -104,7 +104,7 @@ func _ready() -> void:
 	title.text = "What the Bog Takes  ·  lanes and enemies"
 	banner = _make_label(Vector2(24, 46), 16)
 	banner.add_theme_color_override("font_color", Color("e0c48a"))
-	hud = _make_label(Vector2(MAP_ORIGIN.x + isle.bounds_px().end.x + 14, 62), 15)
+	hud = _make_label(Vector2(get_viewport_rect().size.x - HUD_W, 62), 15)
 	var panel := StyleBoxFlat.new()  # keeps the text readable when the isle is zoomed under it
 	panel.bg_color = Color(0.04, 0.07, 0.07, 0.72)
 	panel.set_content_margin_all(10)
@@ -294,9 +294,18 @@ func _unhandled_input(event: InputEvent) -> void:
 		KEY_MINUS, KEY_KP_SUBTRACT:
 			zoom_at(1.0 / ZOOM_STEP, get_viewport_rect().size / 2.0)
 		KEY_HOME, KEY_0:
-			cam.zoom = Vector2.ONE
-			cam.position = _home
+			reset_view()
 
+
+## The whole map in view, left of the text panel.
+func reset_view() -> void:
+	var vs := get_viewport_rect().size
+	var b := isle.bounds_px()
+	var room := Vector2(vs.x - HUD_W - 20, vs.y - 90)
+	_home_zoom = minf(room.x / b.size.x, room.y / b.size.y)
+	cam.zoom = Vector2(_home_zoom, _home_zoom)
+	var spot := Vector2(10 + room.x / 2.0, 80 + room.y / 2.0)  # where the map's middle shows
+	cam.position = MAP_ORIGIN + b.get_center() - (spot - vs / 2.0) / _home_zoom
 
 ## Zooms by `factor`, keeping the spot under `screen_pos` (viewport pixels) still.
 func zoom_at(factor: float, screen_pos: Vector2) -> void:
@@ -360,7 +369,7 @@ func _draw_debug() -> void:
 func _draw_vane() -> void:
 	var font := ThemeDB.fallback_font
 	# wind vane beside the map, drawn lying flat like the map so N/E match the isle
-	var vane := Vector2(isle.bounds_px().end.x + 24 + 110, isle.bounds_px().end.y + 76)
+	var vane := Vector2.ZERO
 	vane_layer.draw_polyline(_vane_points(vane, 1.6), Color("3d4a40"), 2.0)
 	for i in 8:
 		var d := Iso.to_screen(Vector2(FogGrid.WIND_DIRS[i]).normalized() * 2.15)

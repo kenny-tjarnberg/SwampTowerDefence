@@ -8,7 +8,7 @@ The design lives in the concept doc ("First prototype plan" section).
 Open the folder in Godot 4.6.2 and press F5.
 
 The view is 2.5D isometric like the main game (64x32 diamonds, water 16 px below the
-land, `scripts/core/iso.gd`). Everything simulates on the flat 16 x 12 grid; only
+land, `scripts/core/iso.gd`). Everything simulates on the flat 32 x 24 grid; only
 drawing and the mouse go through `Iso`.
 
 ## Milestones

@@ -49,8 +49,9 @@ func _process(_delta: float) -> bool:
 	# zoom keeps the spot under the mouse still, and stays within its limits
 	var sp := Vector2(900, 200)
 	var before: Vector2 = _scene._screen_to_world(sp)
+	var z0: float = _scene.cam.zoom.x
 	_scene.zoom_at(2.0, sp)
-	_check(_scene.cam.zoom.x == 2.0 and _scene._screen_to_world(sp).distance_to(before) < 0.01,
+	_check(is_equal_approx(_scene.cam.zoom.x, z0 * 2.0) and _scene._screen_to_world(sp).distance_to(before) < 0.01,
 			"zoom: the spot under the mouse stays put")
 	for i in 20:
 		_scene.zoom_at(2.0, sp)
@@ -208,14 +209,14 @@ func _test_brush() -> void:
 
 
 func _test_isle_layout() -> void:
-	_check(IsleMap.LAYOUT.size() == IsleMap.HEIGHT, "isle has 12 rows")
+	_check(IsleMap.LAYOUT.size() == IsleMap.HEIGHT, "isle has 24 rows")
 	var ok := true
 	for row in IsleMap.LAYOUT:
 		if row.length() != IsleMap.WIDTH:
 			ok = false
-	_check(ok, "every isle row is 16 tiles wide")
+	_check(ok, "every isle row is 32 tiles wide")
 	var isle := IsleMap.new()
-	_check(isle.cabin_centre().is_equal_approx(Vector2(8.0, 5.0)), "the cabin is in the middle of the isle")
+	_check(isle.cabin_centre().is_equal_approx(Vector2(16.0, 11.0)), "the cabin stands on the main isle")
 	isle.free()
 
 
@@ -304,12 +305,12 @@ func _test_paths() -> void:
 
 func _test_fog_cost() -> void:
 	var w := _world()
-	var c := Vector2i(8, 8)
+	var c := Vector2i(12, 9)
 	var before: int = w.lanes.path_to_goal(LanePaths.Route.WALK, Vector2i(9, 11)).size()
 	w.fog.set_fog(c, 3.0)
 	w.lanes.update_costs()
 	var g: AStarGrid2D = w.lanes._grids[LanePaths.Route.WALK]
-	_check(g.get_point_weight_scale(c) > g.get_point_weight_scale(Vector2i(9, 7)), "fog makes a tile cost more to path through")
+	_check(g.get_point_weight_scale(c) > g.get_point_weight_scale(Vector2i(13, 9)), "fog makes a tile cost more to path through")
 	_check(before > 1, "a path exists before and after fogging a tile")
 	_free_world(w)
 
@@ -317,15 +318,15 @@ func _test_fog_cost() -> void:
 func _test_enemy_speeds() -> void:
 	var w := _world()
 	var d: NightDirector = w.director
-	var sailor := d.spawn(EnemyTypes.Kind.BLOATED_SAILOR, Vector2i(9, 7))
+	var sailor := d.spawn(EnemyTypes.Kind.BLOATED_SAILOR, Vector2i(12, 8))
 	_check(is_equal_approx(sailor.current_speed(), 0.6), "a Bloated Sailor walks 0.6 tiles/s on clear dry ground")
-	w.fog.set_fog(Vector2i(9, 7), 3.0)
+	w.fog.set_fog(Vector2i(12, 8), 3.0)
 	_check(is_equal_approx(sailor.current_speed(), 0.6 * 0.6), "Thick fog slows the drowned by 40%")
-	w.fog.set_fog(Vector2i(9, 7), 2.0)
+	w.fog.set_fog(Vector2i(12, 8), 2.0)
 	_check(is_equal_approx(sailor.current_speed(), 0.6 * 0.75), "Fog slows the drowned by 25%")
-	w.fog.set_fog(Vector2i(9, 7), 1.0)
+	w.fog.set_fog(Vector2i(12, 8), 1.0)
 	_check(is_equal_approx(sailor.current_speed(), 0.6 * 0.9), "Haze slows the drowned by 10%")
-	var crab := d.spawn(EnemyTypes.Kind.BONE_CRAB, Vector2i(7, 7))
+	var crab := d.spawn(EnemyTypes.Kind.BONE_CRAB, Vector2i(10, 8))
 	_check(is_equal_approx(crab.current_speed(), 1.6 * 0.75), "mud slows a Bone Crab by 25%")
 	_check(is_equal_approx(sailor.max_hp, 60.0 * 1.12) and is_equal_approx(crab.max_hp, 25.0 * 1.12),
 			"night 1 drowned have 12% more HP")
@@ -432,9 +433,9 @@ func _test_iso() -> void:
 			"isometric: 64x32 diamonds, grid x runs down-right and grid y down-left")
 	var w := _world()
 	var isle: IsleMap = w.isle
-	var land := isle.grid_to_local(Vector2(8.5, 7.5))
+	var land := isle.grid_to_local(Vector2(12.5, 8.5))
 	var water := isle.grid_to_local(Vector2(0.5, 0.5))
-	_check(land == Iso.to_screen(Vector2(8.5, 7.5)) and water == Iso.to_screen(Vector2(0.5, 0.5)) + Vector2(0, Iso.WATER_DROP),
+	_check(land == Iso.to_screen(Vector2(12.5, 8.5)) and water == Iso.to_screen(Vector2(0.5, 0.5)) + Vector2(0, Iso.WATER_DROP),
 			"water is drawn 16 px below the land")
 	var crab: Enemy = w.director.spawn(EnemyTypes.Kind.BONE_CRAB, Vector2i(9, 11))
 	_check(crab.position == isle.grid_to_local(crab.gpos), "the drowned are drawn where they stand on the grid")
@@ -444,5 +445,5 @@ func _test_iso() -> void:
 			"a walking drowned's drawing follows it")
 	_check(w.director.y_sort_enabled, "the drowned and the cabin sort by depth")
 	var b := isle.bounds_px()
-	_check(b.size == Vector2(896, 464), "the isle is 896 x 464 px on screen")
+	_check(b.size == Vector2(1792, 912), "the map is 1792 x 912 px on screen")
 	_free_world(w)

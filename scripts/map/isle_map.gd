@@ -1,36 +1,48 @@
 class_name IsleMap
 extends Node2D
-## The Dock shore of the isle: a 16 x 12 tile grid with the Keeper's cabin in the
-## middle, one channel coming in from the west to the dock and one beach lane
-## coming up from the south-east. Drawn in the main game's 2.5D isometric view
-## (scripts/core/iso.gd) as placeholder diamonds; the cabin is a CabinBlock, so it
+## The Dock shore: a 32 x 24 tile grid. The Keeper's cabin stands on the main isle;
+## the drowned wade ashore on two far islets (north-east and south-west) and cross
+## two plank bridges each, over a middle islet, to reach it; a channel winds in from the west to the dock. Drawn in the
+## main game's 2.5D isometric view (scripts/core/iso.gd) with its art; the cabin is a CabinBlock, so it
 ## sorts by depth with the drowned.
 
-enum Tile { DEEP_WATER, CHANNEL, MUD, REEDS, DRY, BEACH, DOCK, CABIN }
+enum Tile { DEEP_WATER, CHANNEL, MUD, REEDS, DRY, BEACH, DOCK, CABIN, BRIDGE }
 
-const WIDTH := 16
-const HEIGHT := 12
+const WIDTH := 32
+const HEIGHT := 24
 
 ## One character per tile. ~ deep water, c channel, m mud, r reeds, . dry ground,
-## b beach sand, D dock planks, C cabin.
+## b beach sand, D dock planks, C cabin, B plank bridge over the water.
 const LAYOUT: Array[String] = [
-	"~~~~~~~~~~~~~~~~",
-	"~~~~rrmmmrr~~~~~",
-	"~~~rmm...mmr~~~~",
-	"~~rm.......mr~~~",
-	"ccccD..CC..mmr~~",
-	"~~rm...CC....m~~",
-	"~~rmm.......mm~~",
-	"~~~rm..mm...mb~~",
-	"~~~~rmmm..mmbb~~",
-	"~~~~~rrmm.bbb~~~",
-	"~~~~~~~~rbbb~~~~",
-	"~~~~~~~~~bb~~~~~",
+	"~~~~~~~~~~~~~~~~~~~~~~~~~~rmm.bb",
+	"~~~~~~~~~~~~~~~~~~~~~~~~~~m...bb",
+	"~~rrmmr~~~~~~~~~~~~~~~~~~~m....b",
+	"~~rm..r~~~~~~~~~~~~~~~~~~~rm...b",
+	"~~rmmrr~~~~~~~~~~~~~~~~~~~rm..mb",
+	"~~~~~~~~~~~~~~~~~~~~~~~~~~rrm.mr",
+	"~~~~~~~~~~~rrmm.mmrr~~~~~~~~B~~~",
+	"~~~~~~~~~~rm.......mr~~~~~~~B~~~",
+	"~~~~~~~~~rm.........mr~~~rrmm.mr",
+	"~~~~~~~~~rm.........mr~~~rm....r",
+	"~~~~~~~~~rm....CC...mr~~~m.....r",
+	"~~~~~~~~~rm....CC...mr~~~m.....r",
+	"~~~~cccccD..........m.BBB....m.r",
+	"ccccc~~~~rm.........mr~~~rm...mr",
+	"~~~~~~~~~rm........mr~~~~rrmmmrr",
+	"~~~~~~~~~~rm......mr~~~~~~~~~~~~",
+	"~~~~~~~~~~~rm.mmrr~~~~~~~~~~~~~~",
+	"~~~~~~~~~~~~~B~~~~~~~~~~~~~~~~~~",
+	"~~~~~~~~~~~~~B~~~~~~~~~~~~~~~~~~",
+	"rm....mBBm..m.mr~~~~~~~~~~~~~~~~",
+	"m.....r~~rm...rr~~~~~~~~~~~~~~~~",
+	"bb...mr~~rrmmrr~~~~~~~~~~~~~~~~~",
+	"bb..mr~~~~~~~~~~~~~~~~~~~~~~~~~~",
+	"bbbbb~~~~~~~~~~~~~~~~~~~~~~~~~~~",
 ]
 
 const CHAR_TILES := {
 	"~": Tile.DEEP_WATER, "c": Tile.CHANNEL, "m": Tile.MUD, "r": Tile.REEDS,
-	".": Tile.DRY, "b": Tile.BEACH, "D": Tile.DOCK, "C": Tile.CABIN,
+	".": Tile.DRY, "b": Tile.BEACH, "D": Tile.DOCK, "C": Tile.CABIN, "B": Tile.BRIDGE,
 }
 
 # murky night palette
@@ -43,6 +55,7 @@ const TILE_COLORS := {
 	Tile.BEACH: Color("6b6245"),
 	Tile.DOCK: Color("5a4630"),
 	Tile.CABIN: Color("2a1f17"),
+	Tile.BRIDGE: Color("5a4630"),
 }
 
 var tiles: Array[int] = []
@@ -159,7 +172,7 @@ func shore_mask(c: Vector2i) -> int:
 	var sides := [[Vector2i(0, -1), 1], [Vector2i(1, 0), 2], [Vector2i(0, 1), 4], [Vector2i(-1, 0), 8]]
 	for s in sides:
 		var n: Vector2i = c + s[0]
-		if is_water(n) or tile_at(n) == Tile.DOCK:
+		if is_water(n) or tile_at(n) in [Tile.DOCK, Tile.BRIDGE]:
 			m |= s[1]
 	return m
 
@@ -170,7 +183,7 @@ func _draw() -> void:
 	for y in HEIGHT:
 		for x in WIDTH:
 			var c := Vector2i(x, y)
-			if is_water(c) or tile_at(c) == Tile.DOCK:
+			if is_water(c) or tile_at(c) in [Tile.DOCK, Tile.BRIDGE]:
 				var d := Iso.diamond(c, Iso.WATER_DROP)
 				var uv := PackedVector2Array()
 				for p in d:
@@ -188,8 +201,15 @@ func _draw() -> void:
 				continue
 			var t := tile_at(c)
 			var top := Iso.to_screen(Vector2(c)) - Vector2(32, 0)
-			if t == Tile.DOCK:
-				draw_texture_rect_region(DOCK, Rect2(top, DOCK_CELL / 2.0), Rect2(Vector2.ZERO, DOCK_CELL))
+			if t == Tile.DOCK or t == Tile.BRIDGE:
+				# the deck art runs along grid x; a bridge running along y shows it mirrored
+				var look := Vector2(absi(hash(c)) % 2 * 3, 0)
+				var along_y := t == Tile.BRIDGE and tile_at(c + Vector2i(0, 1)) != Tile.DEEP_WATER \
+						and tile_at(c - Vector2i(0, 1)) != Tile.DEEP_WATER
+				var dest := Rect2(top, DOCK_CELL / 2.0)
+				if along_y:
+					dest = Rect2(top + Vector2(DOCK_CELL.x / 2.0, 0), Vector2(-DOCK_CELL.x, DOCK_CELL.y) / 2.0)
+				draw_texture_rect_region(DOCK, dest, Rect2(look * DOCK_CELL, DOCK_CELL))
 				continue
 			var row := posmod(x, GROUND_P) * GROUND_P + posmod(y, GROUND_P)
 			var region := Rect2(Vector2(shore_mask(c), row) * BANK_CELL, BANK_CELL)

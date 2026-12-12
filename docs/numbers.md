@@ -3,7 +3,7 @@
 Numbers from the design doc are marked **doc**; the rest are prototype picks, to be tuned.
 
 ## Map (doc)
-- Dock shore, 16 x 12 tiles, 1 beach lane (from the south-east) and 1 channel (from the west to the dock).
+- Dock shore, 32 x 24 tiles, 1 beach lane (from the south-east) and 1 channel (from the west to the dock).
 - Tiles are drawn 48 px (16 art pixels at x3).
 
 ## Fog

@@ -43,7 +43,7 @@ func can_use(route: int, c: Vector2i) -> bool:
 	match route:
 		Route.WALK:
 			return t in [IsleMap.Tile.BEACH, IsleMap.Tile.MUD, IsleMap.Tile.REEDS,
-					IsleMap.Tile.DRY, IsleMap.Tile.DOCK, IsleMap.Tile.CABIN]
+					IsleMap.Tile.DRY, IsleMap.Tile.DOCK, IsleMap.Tile.CABIN, IsleMap.Tile.BRIDGE]
 		Route.SWIM:
 			return t in [IsleMap.Tile.CHANNEL, IsleMap.Tile.DEEP_WATER, IsleMap.Tile.DOCK]
 	return false
