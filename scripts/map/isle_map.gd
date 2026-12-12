@@ -217,10 +217,13 @@ func _draw() -> void:
 				var look := Vector2(absi(hash(c)) % 2 * 3, 0)
 				var along_y := t == Tile.BRIDGE and tile_at(c + Vector2i(0, 1)) != Tile.DEEP_WATER \
 						and tile_at(c - Vector2i(0, 1)) != Tile.DEEP_WATER
-				var dest := Rect2(top, DOCK_CELL / 2.0)
+				# a deck along y is the same art mirrored about the tile's middle (a negative
+				# rect size does not mirror it, which left the south bridge pointing the wrong
+				# way and short of the far shore)
 				if along_y:
-					dest = Rect2(top + Vector2(DOCK_CELL.x / 2.0, 0), Vector2(-DOCK_CELL.x, DOCK_CELL.y) / 2.0)
-				draw_texture_rect_region(DOCK, dest, Rect2(look * DOCK_CELL, DOCK_CELL))
+					draw_set_transform(Vector2(2.0 * (top.x + 32.0), 0.0), 0.0, Vector2(-1, 1))
+				draw_texture_rect_region(DOCK, Rect2(top, DOCK_CELL / 2.0), Rect2(look * DOCK_CELL, DOCK_CELL))
+				draw_set_transform(Vector2.ZERO)
 				continue
 			var row := posmod(x, GROUND_P) * GROUND_P + posmod(y, GROUND_P)
 			var region := Rect2(Vector2(shore_mask(c), row) * BANK_CELL, BANK_CELL)

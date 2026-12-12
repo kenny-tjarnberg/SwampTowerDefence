@@ -279,7 +279,7 @@ func try_again() -> void:
 
 func _add_keeper_light() -> void:
 	_keeper_light_index = fog.add_light(isle.cabin_centre(), KEEPER_LIGHT_RADIUS,
-			KEEPER_LIGHT_RATE if keeper_light_on else 0.0)
+			KEEPER_LIGHT_RATE * Mods.keeper_light if keeper_light_on else 0.0)
 
 
 func _on_dawn(night: int) -> void:
@@ -383,7 +383,7 @@ func _click(cell: Vector2i) -> void:
 		var t := builder.build(cell, build_kind)
 		selected = t as Tower
 		if t is FogBellows:
-			t.active = director.state == NightDirector.State.NIGHT and stock.pay({"bog_gas": 1})
+			t.active = director.state == NightDirector.State.NIGHT and (director.night <= Mods.free_gas_nights or stock.pay({"bog_gas": 1}))
 			_say("Fog Bellows built: it burns 1 Bog Gas a night" +
 					("" if t.active or director.state != NightDirector.State.NIGHT else " (no Bog Gas: idle tonight)"))
 		return
@@ -413,7 +413,7 @@ func _set_build_kind(kind: int) -> void:
 
 
 func _on_night_started(_night: int) -> void:
-	var idle := builder.start_night()
+	var idle := builder.start_night(director.night)
 	if idle > 0:
 		_say("%d Fog Bellows idle tonight: no Bog Gas" % idle)
 
@@ -550,7 +550,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			fog.wind_strength = (fog.wind_strength + 1) % 4
 		KEY_F8:
 			keeper_light_on = not keeper_light_on
-			fog.lights[_keeper_light_index]["rate"] = KEEPER_LIGHT_RATE if keeper_light_on else 0.0
+			fog.lights[_keeper_light_index]["rate"] = KEEPER_LIGHT_RATE * Mods.keeper_light if keeper_light_on else 0.0
 		KEY_SPACE:
 			paused = not paused
 		KEY_N:

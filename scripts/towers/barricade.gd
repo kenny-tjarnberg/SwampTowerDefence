@@ -22,7 +22,7 @@ var _sprite: Sprite2D
 func setup(p_cell: Vector2i, p_lanes: LanePaths) -> void:
 	cell = p_cell
 	lanes = p_lanes
-	max_hp = TowerTypes.BARRICADE.hp
+	max_hp = TowerTypes.BARRICADE.hp * Mods.barricade_hp
 	hp = max_hp
 	position = lanes.isle.grid_to_local(Vector2(cell) + Vector2(0.5, 0.5))
 	_sprite = Sprite2D.new()

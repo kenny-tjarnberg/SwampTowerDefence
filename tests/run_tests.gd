@@ -23,6 +23,7 @@ func _initialize() -> void:
 	_test_lanes_reach_the_cabin()
 	_test_paths()
 	_test_fog_cost()
+	_test_bridges_land()
 	_test_enemy_speeds()
 	_test_cabin_lives()
 	_test_night_plan()
@@ -289,6 +290,33 @@ func _run(director: NightDirector, seconds: float, each: Callable = Callable()) 
 		t += 0.05
 
 
+func _test_bridges_land() -> void:
+	# every bridge runs from shore to shore, and every dock touches land (owner: "the
+	# dock on the sw side doesnt connect with the main isle")
+	var isle := IsleMap.new()
+	var solid := func(c: Vector2i) -> bool: return not isle.is_water(c)
+	var ok := true
+	var docks_ok := true
+	for y in IsleMap.HEIGHT:
+		for x in IsleMap.WIDTH:
+			var c := Vector2i(x, y)
+			if isle.tile_at(c) == IsleMap.Tile.BRIDGE:
+				var along_x: bool = solid.call(c + Vector2i(1, 0)) and solid.call(c - Vector2i(1, 0))
+				var along_y: bool = solid.call(c + Vector2i(0, 1)) and solid.call(c - Vector2i(0, 1))
+				if not (along_x or along_y):
+					ok = false
+					print("  bridge at ", c, " does not reach land on both ends")
+			elif isle.tile_at(c) == IsleMap.Tile.DOCK:
+				var touches := false
+				for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+					if isle.is_dry(c + d) or isle.tile_at(c + d) in [IsleMap.Tile.MUD, IsleMap.Tile.REEDS]:
+						touches = true
+				docks_ok = docks_ok and touches
+	_check(ok, "every bridge reaches land at both ends")
+	_check(docks_ok, "every dock touches land")
+	isle.free()
+
+
 func _test_paths() -> void:
 	var w := _world()
 	var lanes: LanePaths = w.lanes
@@ -323,17 +351,17 @@ func _test_enemy_speeds() -> void:
 	var w := _world()
 	var d: NightDirector = w.director
 	var sailor := d.spawn(EnemyTypes.Kind.BLOATED_SAILOR, Vector2i(12, 8))
-	_check(is_equal_approx(sailor.current_speed(), 0.6), "a Bloated Sailor walks 0.6 tiles/s on clear dry ground")
+	_check(is_equal_approx(sailor.current_speed(), 0.85), "a Bloated Sailor walks 0.85 tiles/s on clear dry ground")
 	w.fog.set_fog(Vector2i(12, 8), 3.0)
-	_check(is_equal_approx(sailor.current_speed(), 0.6 * 0.6), "Thick fog slows the drowned by 40%")
+	_check(is_equal_approx(sailor.current_speed(), 0.85 * 0.6), "Thick fog slows the drowned by 40%")
 	w.fog.set_fog(Vector2i(12, 8), 2.0)
-	_check(is_equal_approx(sailor.current_speed(), 0.6 * 0.75), "Fog slows the drowned by 25%")
+	_check(is_equal_approx(sailor.current_speed(), 0.85 * 0.75), "Fog slows the drowned by 25%")
 	w.fog.set_fog(Vector2i(12, 8), 1.0)
-	_check(is_equal_approx(sailor.current_speed(), 0.6 * 0.9), "Haze slows the drowned by 10%")
+	_check(is_equal_approx(sailor.current_speed(), 0.85 * 0.9), "Haze slows the drowned by 10%")
 	var crab := d.spawn(EnemyTypes.Kind.BONE_CRAB, Vector2i(10, 8))
-	_check(is_equal_approx(crab.current_speed(), 1.0 * 0.75), "mud slows a Bone Crab by 25%")
-	_check(is_equal_approx(sailor.max_hp, 60.0 * 1.12) and is_equal_approx(crab.max_hp, 25.0 * 1.12),
-			"night 1 drowned have 12% more HP")
+	_check(is_equal_approx(crab.current_speed(), 1.3 * 0.75), "mud slows a Bone Crab by 25%")
+	_check(is_equal_approx(sailor.max_hp, 60.0 * 1.15) and is_equal_approx(crab.max_hp, 25.0 * 1.15),
+			"night 1 drowned have 15% more HP")
 	_free_world(w)
 
 
@@ -348,8 +376,8 @@ func _test_night_plan() -> void:
 	var w := _world()
 	var d: NightDirector = w.director
 	var plan := d.plan_night(1)
-	_check(plan.size() == 9, "night 1 brings 6 + 3 = 9 drowned")
-	_check(d.plan_night(4).size() == 18, "night 4 brings 6 + 12 = 18 drowned")
+	_check(plan.size() == 12, "night 1 brings 8 + 4 = 12 drowned")
+	_check(d.plan_night(4).size() == 24, "night 4 brings 8 + 16 = 24 drowned")
 	var waves := {}
 	var crabs := 0
 	for p in plan:
@@ -397,8 +425,8 @@ func _test_night_clears() -> void:
 	_run(d, 120.0, func() -> void:
 		for e in d.enemies():
 			e.hit(1000.0))
-	_check(cleared[0] == 1 and d.night == 2 and d.state == NightDirector.State.DUSK and d.kills == 9,
-			"put down all 9 drowned and night 1 ends; dusk of night 2 begins")
+	_check(cleared[0] == 1 and d.night == 2 and d.state == NightDirector.State.DUSK and d.kills == 12,
+			"put down all 12 drowned and night 1 ends; dusk of night 2 begins")
 	_free_world(w)
 
 
@@ -412,7 +440,8 @@ func _test_fog_confuses() -> void:
 	clear_one.hit(1000.0)
 	w.fog.fill(3.0)
 	var lost_one := d.spawn(EnemyTypes.Kind.BLOATED_SAILOR, Vector2i(9, 11))
-	_run(d, 20.0)
+	d.state = NightDirector.State.NIGHT  # putting the first one down ended the night
+	_run(d, 12.0)
 	_check(lost_one.wrong_turns > 0, "in Thick fog the drowned wander off their path")
 	_free_world(w)
 
@@ -422,7 +451,7 @@ func _test_zap() -> void:
 	var d: NightDirector = w.director
 	var e := d.spawn(EnemyTypes.Kind.BONE_CRAB, Vector2i(9, 7))
 	d.zap(Vector2(9.5, 7.5), 0.7, 10.0)
-	_check(is_equal_approx(e.hp, 25.0 * 1.12 - 10.0), "the debug zap hurts the drowned under it")
+	_check(is_equal_approx(e.hp, 25.0 * 1.15 - 10.0), "the debug zap hurts the drowned under it")
 	d.zap(Vector2(9.5, 7.5), 0.7, 100.0)
 	_check(d.kills == 1, "the drowned die when their HP runs out")
 	_free_world(w)

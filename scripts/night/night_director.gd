@@ -18,8 +18,8 @@ enum State { DUSK, NIGHT, LOST }
 const WAVES_PER_NIGHT := 3
 ## Share of each night's drowned in waves 1, 2 and 3 (prototype pick: waves grow).
 const WAVE_SHARES: Array[float] = [0.25, 0.35, 0.40]
-const SPAWN_GAP := 1.4      # seconds between drowned in a wave (prototype pick)
-const WAVE_GAP := 10.0      # seconds from a wave's last spawn to the next wave (prototype pick)
+const SPAWN_GAP := 1.0      # seconds between drowned in a wave (prototype pick)
+const WAVE_GAP := 7.0       # seconds from a wave's last spawn to the next wave (prototype pick)
 
 var lanes: LanePaths
 var fog: FogGrid
@@ -68,11 +68,11 @@ func enemies() -> Array[Enemy]:
 
 
 static func enemies_in_night(n: int) -> int:
-	return 6 + 3 * n
+	return 8 + 4 * n   # doc: 6 + 3n; raised (owner: "there is no danger at all even in the first round")
 
 
 static func hp_multiplier(n: int) -> float:
-	return 1.0 + 0.12 * n
+	return 1.0 + 0.15 * n   # doc: 0.12; raised with the night size
 
 
 ## Share of Bone Crabs among a night's drowned (prototype pick: more crabs later).

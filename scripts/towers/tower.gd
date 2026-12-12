@@ -74,7 +74,7 @@ func set_stage(s: int) -> void:
 
 ## Reach in tiles right now: shorter when the post stands in fog.
 func reach() -> float:
-	return stats.range * TowerTypes.FOG_RANGE[fog.level(cell)]
+	return stats.range * Mods.post_reach * TowerTypes.FOG_RANGE[fog.level(cell)]
 
 
 ## Can the lantern's light reach this drowned?
@@ -94,10 +94,10 @@ func tick(delta: float, enemies: Array[Enemy]) -> void:
 			targets.append(e)
 	if targets.is_empty():
 		return
-	cooldown = stats.every
+	cooldown = stats.every / Mods.post_speed
 	pulses += 1
 	for e in targets:
-		e.hit(stats.damage)
+		e.hit(stats.damage * Mods.post_damage)
 	_show_pulse()
 	pulsed.emit(self, targets.size())
 

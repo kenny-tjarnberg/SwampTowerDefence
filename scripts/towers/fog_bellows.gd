@@ -62,7 +62,7 @@ func tick(delta: float, _enemies: Array[Enemy]) -> void:
 	cooldown = maxf(cooldown - delta, 0.0)
 	if cooldown > 0.0:
 		return
-	cooldown = TowerTypes.BELLOWS.every
+	cooldown = TowerTypes.BELLOWS.every / Mods.bellows_speed
 	puff()
 
 

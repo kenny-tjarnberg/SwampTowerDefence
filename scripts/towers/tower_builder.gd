@@ -103,11 +103,12 @@ func build(cell: Vector2i, kind := TowerTypes.Kind.LANTERN_POST) -> Node2D:
 
 ## Each night every Fog Bellows burns 1 Bog Gas; one that can't is idle tonight.
 ## Returns how many went idle.
-func start_night() -> int:
+func start_night(night := 1) -> int:
 	var idle := 0
 	for t in towers:
 		if t is FogBellows:
-			t.active = stock.pay({"bog_gas": TowerTypes.BELLOWS.gas_per_night})
+			t.active = night <= Mods.free_gas_nights \
+					or stock.pay({"bog_gas": TowerTypes.BELLOWS.gas_per_night})
 			t.cooldown = 2.0
 			if not t.active:
 				idle += 1

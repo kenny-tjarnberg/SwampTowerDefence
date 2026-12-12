@@ -47,6 +47,8 @@ func wash_up(rng: RandomNumberGenerator, taken := {}) -> Array[Pickup]:
 	var made: Array[Pickup] = []
 	var piles := WASH_UP.duplicate()
 	piles.append(["scrap", rng.randi_range(SCRAP_PILES.x, SCRAP_PILES.y), 1])
+	for i in Mods.washup_planks:  # Tide Chart, Salted Wreckage
+		piles.append(["planks", 1, 1])
 	for pile in piles:
 		for i in pile[1]:
 			if spots.is_empty():
@@ -59,7 +61,7 @@ func wash_up(rng: RandomNumberGenerator, taken := {}) -> Array[Pickup]:
 ## Maybe drop something where a drowned was put down (moved onto land if it fell in
 ## the water, or nothing if there is no land near).
 func drop_from(kind: int, at: Vector2, rng: RandomNumberGenerator) -> Pickup:
-	if not DROPS.has(kind) or rng.randf() >= DROPS[kind][1]:
+	if not DROPS.has(kind) or rng.randf() >= DROPS[kind][1] * Mods.drop_chance:
 		return null
 	var spot := nearest_land(at)
 	if spot.x < 0.0:

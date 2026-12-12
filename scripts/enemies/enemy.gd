@@ -75,7 +75,7 @@ func current_tile() -> Vector2i:
 ## Tiles per second right now, after fog and mud.
 func current_speed() -> float:
 	var c := current_tile()
-	var s: float = stats.speed * (1.0 - EnemyTypes.FOG_SLOW[fog.level(c)])
+	var s: float = stats.speed * Mods.drowned_slow * (1.0 - EnemyTypes.FOG_SLOW[fog.level(c)])
 	if route == LanePaths.Route.WALK and lanes.isle.tile_at(c) == IsleMap.Tile.MUD:
 		s *= 1.0 - EnemyTypes.MUD_SLOW
 	return s

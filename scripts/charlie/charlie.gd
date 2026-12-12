@@ -94,7 +94,7 @@ func _layer(tex: Texture2D) -> Sprite2D:
 
 ## His lantern's light in the fog (call again after the fog's lights are cleared).
 func add_lantern() -> void:
-	light_index = fog.add_light(gpos, LANTERN_RADIUS, LANTERN_RATE)
+	light_index = fog.add_light(gpos, LANTERN_RADIUS * Mods.charlie_lantern, LANTERN_RATE)
 
 
 func can_stand(g: Vector2) -> bool:
@@ -113,7 +113,7 @@ func walk(screen_dir: Vector2, delta: float) -> void:
 			gpos += k
 	walking = screen_dir != Vector2.ZERO
 	if walking:
-		var g := Iso.to_grid(screen_dir.normalized() * SCREEN_SPEED * delta)
+		var g := Iso.to_grid(screen_dir.normalized() * SCREEN_SPEED * Mods.charlie_speed * delta)
 		# slide along shores: try the whole step, then each half of it
 		if can_stand(gpos + g):
 			gpos += g
@@ -192,7 +192,7 @@ func _tick_hit(delta: float) -> void:
 	var k := 1.0 if not low else clampf(1.0 - gutter_left, 0.0, 1.0) * 0.85 + 0.15
 	if light_index >= 0 and light_index < fog.lights.size():
 		fog.lights[light_index]["rate"] = LANTERN_RATE * k
-		fog.lights[light_index]["radius"] = LANTERN_RADIUS * (0.4 + 0.6 * k)
+		fog.lights[light_index]["radius"] = LANTERN_RADIUS * Mods.charlie_lantern * (0.4 + 0.6 * k)
 	if _glow:
 		_glow.scale = Vector2.ONE * (0.4 + 0.6 * k)
 		_glow.base_energy = 0.7 * k

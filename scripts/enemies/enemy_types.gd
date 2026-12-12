@@ -8,7 +8,7 @@ const STATS := {
 	Kind.BLOATED_SAILOR: {
 		"name": "Bloated Sailor",
 		"hp": 60.0,
-		"speed": 0.6,          # tiles per second
+		"speed": 0.85,         # tiles per second (owner: "the enemies are to slow"; was 0.6)
 		"route": LanePaths.Route.WALK,
 		"radius": 15.0,        # placeholder body size, px
 		"bash": 12.0,          # damage per second to a barricade in its way (pick)
@@ -17,7 +17,7 @@ const STATS := {
 	Kind.BONE_CRAB: {
 		"name": "Bone Crab",
 		"hp": 25.0,
-		"speed": 1.0,          # owner: "the crabs are abit to fast" (was 1.6)
+		"speed": 1.3,          # 1.6 felt too fast, 1.0 too slow (owner, both times)
 		"route": LanePaths.Route.WALK,
 		"radius": 9.0,
 		"bash": 6.0,
