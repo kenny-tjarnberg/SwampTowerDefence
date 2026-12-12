@@ -58,6 +58,11 @@ var stock := Stock.new()
 var builder: TowerBuilder
 var charlie: Charlie
 var supplies: Supplies
+var bar: BottomBar
+var guide_panel: PanelContainer
+var fog_tip: Label
+var fog_guide_on := false
+var show_keys := false   ## F1: the full key list in the side text
 var life: SwampLife
 ## Where Charlie stands at the start: on the cabin isle, by the dock path.
 const CHARLIE_START := Vector2(14.5, 12.5)
@@ -166,6 +171,7 @@ func _ready() -> void:
 	ui.layer = 5
 	add_child(ui)
 	_build_top_bar()
+	_build_bottom_bar()
 
 	title = _make_label(Vector2(24, 52), 22)
 	title.text = "What the Bog Takes  ·  towers and light"
@@ -451,6 +457,7 @@ func _process(delta: float) -> void:
 	_update_hud()
 	debug_layer.queue_redraw()
 	_update_top_bar()
+	_update_bottom_bar()
 	if _shot_path != "":
 		_shot_time -= delta
 		if _shot_time <= 0.0:
@@ -505,10 +512,14 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	match event.keycode:
 		KEY_ENTER, KEY_KP_ENTER:
-			if director.state == NightDirector.State.LOST:
-				try_again()
-			else:
-				director.start_night()
+			_start_or_retry()
+		KEY_G:
+			fog_guide_on = not fog_guide_on
+			bar.fog_btn.set_pressed_no_signal(fog_guide_on)
+		KEY_H:
+			_show_guide(not guide_panel.visible)
+		KEY_F1:
+			show_keys = not show_keys
 		KEY_B, KEY_1, KEY_2, KEY_3:
 			var kind := TowerTypes.Kind.LANTERN_POST
 			if event.keycode == KEY_2:
@@ -572,7 +583,7 @@ const START_CLOSER := 1.7
 func reset_view() -> void:
 	var vs := get_viewport_rect().size
 	var b := isle.bounds_px()
-	var room := Vector2(vs.x - HUD_W - 20, vs.y - 90)
+	var room := Vector2(vs.x - HUD_W - 20, vs.y - 90 - BottomBar.H)
 	_home_zoom = minf(room.x / b.size.x, room.y / b.size.y) * START_CLOSER
 	cam.zoom = Vector2(_home_zoom, _home_zoom)
 	var spot := Vector2(10 + room.x / 2.0, 80 + room.y / 2.0)  # where the cabin shows
@@ -641,7 +652,7 @@ func _draw_debug() -> void:
 func _update_hud() -> void:
 	match director.state:
 		NightDirector.State.DUSK:
-			banner.text = "Night %d  ·  dusk  ·  press Enter to start the night" % director.night
+			banner.text = "Night %d  ·  dusk  ·  build, gather, then Start night" % director.night
 		NightDirector.State.NIGHT:
 			banner.text = "Night %d  ·  wave %d of %d  ·  %d drowned on the isle" % [
 					director.night, director.wave, NightDirector.WAVES_PER_NIGHT, director.enemies().size()]
@@ -655,25 +666,23 @@ func _update_hud() -> void:
 		var lv := fog.level(mc)
 		under = "Under mouse: %.2f  (%s)" % [fog.get_fog(mc), FogGrid.LEVEL_NAMES[lv]]
 	var mode := ("BUILD: %s (%s)" % [TowerTypes.KIND_NAMES[build_kind], TowerTypes.COST_TEXT[build_kind]]) if building else ""
-	var picked := ""
-	if selected != null and is_instance_valid(selected):
-		var nxt := TowerTypes.next_stage(selected.stage)
-		picked = "%s  ·  reach %.1f  ·  %d dmg / %.1f s" % [TowerTypes.STAGE_NAMES[selected.stage],
-				selected.reach(), int(selected.stats.damage), selected.stats.every]
-		if nxt >= 0:
-			picked += "\n   U: upgrade for %d Scrap" % TowerTypes.UPGRADE_SCRAP[nxt]
-			if selected.stage == TowerTypes.Stage.T3:
-				picked += " (Lens),  Shift+U: Burner"
-	hud.text = "\n".join([
+	var lines: Array[String] = [
 		"Windows lit  %d / %d" % [cabin.lit_count(), cabin.window_tiles.size()],
 		"Drowned put down  %d   reached the cabin  %d" % [director.kills, director.escaped],
-		"WIND  %s  strength %d     Sim %s x%d" % [FogGrid.WIND_NAMES[fog.wind_index], fog.wind_strength,
-				"PAUSED" if paused else "running", int(speed)],
-		"Thick %d   Fog %d   Haze %d   Clear %d" % [counts[3], counts[2], counts[1], counts[0]],
-		under,
-		mode if mode != "" else picked,
-		notice if _notice_time > 0.0 else "",
-		"",
+	]
+	if show_numbers:  # the testing numbers (F3)
+		lines.append("WIND  %s  strength %d     Sim %s x%d" % [FogGrid.WIND_NAMES[fog.wind_index], fog.wind_strength,
+				"PAUSED" if paused else "running", int(speed)])
+		lines.append("Thick %d   Fog %d   Haze %d   Clear %d" % [counts[3], counts[2], counts[1], counts[0]])
+		lines.append(under)
+	lines.append(mode)
+	lines.append(notice if _notice_time > 0.0 else "")
+	if not show_keys:
+		lines.append("F1  all keys")
+		hud.text = "\n".join(lines)
+		hud.reset_size()
+		return
+	hud.text = "\n".join(lines + [
 		"Enter       start night / try again",
 		"W A S D     walk Charlie (picks things up)",
 		"E           mend a barricade (1 Scrap)",
@@ -689,6 +698,7 @@ func _update_hud() -> void:
 		"Space N T   pause / step / speed",
 		"R  C  F     reset / clear / fill fog",
 		"F3, Tab     fog numbers and lanes",
+		"G  H  F1    fog guide / guide / keys",
 	])
 
 
@@ -717,6 +727,10 @@ func _read_cmdline() -> void:
 			cam.position = MAP_ORIGIN + isle.grid_to_local(Vector2(float(p[0]), float(p[1])))
 		elif a == "--washup":  # dawn wreckage on the shores, for previews
 			_on_dawn(0)
+		elif a == "--guide":
+			_show_guide.call_deferred(true)
+		elif a == "--pick":  # pick the first tower, for previews
+			(func() -> void: selected = builder.towers[0] as Tower).call_deferred()
 		elif a == "--rich":
 			stock.have.planks = 40
 			stock.have.glow_dust = 10
@@ -833,6 +847,12 @@ func _layout_ui() -> void:
 	var vs := get_viewport_rect().size
 	hud.position.x = vs.x - HUD_W
 	_bar_strip.size = Vector2(vs.x, BAR_H)
+	if bar:
+		var bh := maxf(BottomBar.H, bar.get_combined_minimum_size().y)
+		bar.size = Vector2(vs.x, bh)
+		bar.position = Vector2(0, vs.y - bh)
+		guide_panel.size = Vector2(minf(760.0, vs.x - 80.0), minf(560.0, vs.y - 160.0))
+		guide_panel.position = (vs - guide_panel.size) / 2.0 - Vector2(0, 20)
 
 
 ## Where Charlie and the drowned are, in tiles (frogs dive in when they come close).
@@ -841,3 +861,89 @@ func _walkers() -> Array:
 	for e in director.enemies():
 		out.append(e.gpos)
 	return out
+
+
+func _start_or_retry() -> void:
+	if director.state == NightDirector.State.LOST:
+		try_again()
+	elif director.state == NightDirector.State.DUSK:
+		director.start_night()
+
+
+## The clickable bar along the bottom, the Guide panel it opens, and the fog readout
+## that follows the mouse while the Fog guide is on.
+func _build_bottom_bar() -> void:
+	bar = BottomBar.new()
+	ui.add_child(bar)
+	bar.build_pressed.connect(func(kind: int) -> void:
+		building = not (building and kind == build_kind)
+		_set_build_kind(kind)
+		if building:
+			selected = null)
+	bar.upgrade_pressed.connect(_upgrade)
+	bar.start_pressed.connect(_start_or_retry)
+	bar.fog_guide_toggled.connect(func(on: bool) -> void: fog_guide_on = on)
+	bar.pause_toggled.connect(func(on: bool) -> void: paused = on)
+	bar.speed_toggled.connect(func(fast: bool) -> void: speed = 4.0 if fast else 1.0)
+	bar.guide_toggled.connect(_show_guide)
+	guide_panel = PanelContainer.new()
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.04, 0.07, 0.07, 0.95)
+	style.border_color = Color(0.42, 0.36, 0.24)
+	style.set_border_width_all(2)
+	style.set_corner_radius_all(6)
+	style.set_content_margin_all(18)
+	guide_panel.add_theme_stylebox_override("panel", style)
+	var text := RichTextLabel.new()
+	text.bbcode_enabled = true
+	text.text = Guide.panel_text() + "\n\n[i]H or the Guide button closes this.[/i]"
+	text.add_theme_font_size_override("normal_font_size", 15)
+	text.add_theme_font_size_override("bold_font_size", 16)
+	text.add_theme_color_override("default_color", Color("d8d2b8"))
+	guide_panel.add_child(text)
+	guide_panel.visible = false
+	ui.add_child(guide_panel)
+	fog_tip = Label.new()
+	fog_tip.add_theme_font_size_override("font_size", 14)
+	fog_tip.add_theme_color_override("font_color", Color("e8e0c0"))
+	var tip_style := StyleBoxFlat.new()
+	tip_style.bg_color = Color(0.03, 0.05, 0.05, 0.85)
+	tip_style.set_content_margin_all(6)
+	tip_style.set_corner_radius_all(4)
+	fog_tip.add_theme_stylebox_override("normal", tip_style)
+	fog_tip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	fog_tip.custom_minimum_size = Vector2(300, 0)
+	fog_tip.visible = false
+	fog_tip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ui.add_child(fog_tip)
+
+
+func _show_guide(on: bool) -> void:
+	guide_panel.visible = on
+	guide_panel.move_to_front()
+	bar.guide_btn.set_pressed_no_signal(on)
+
+
+func _update_bottom_bar() -> void:
+	var picked: Tower = selected if selected != null and is_instance_valid(selected) else null
+	var why_up := builder.why_not_upgrade(picked, false) if picked else ""
+	var why_fork := builder.why_not_upgrade(picked, true) if picked else ""
+	bar.show_state(building, build_kind, picked, why_up, why_fork,
+			director.state == NightDirector.State.NIGHT, director.state == NightDirector.State.LOST,
+			paused, speed > 1.0)
+	# the fog readout under the mouse
+	var mc := _mouse_cell()
+	fog_tip.visible = fog_guide_on and fog.in_bounds(mc) and not guide_panel.visible
+	if fog_tip.visible:
+		var lv := fog.level(mc)
+		var what := Guide.fog_line(lv)
+		var hidden := 0
+		for e in director.enemies():
+			if fog.level(e.current_tile()) >= 3:
+				hidden += 1
+		if hidden > 0:
+			what += "\n%d drowned hidden in Thick fog right now." % hidden
+		fog_tip.text = what
+		var mp := get_viewport().get_mouse_position()
+		fog_tip.position = mp + Vector2(18, 14)
+		fog_tip.size = Vector2(300, 0)

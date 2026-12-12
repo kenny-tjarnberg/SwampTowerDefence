@@ -605,11 +605,19 @@ func _test_charlie() -> void:
 	_check(ch.light_index >= 0 and fog.lights[ch.light_index].pos == ch.gpos, "Charlie carries a lantern light")
 	# walking: screen right is grid (+x, -y); he stays on land
 	var start := ch.gpos
-	for i in 30:
+	for i in 10:
 		ch.walk(Vector2.RIGHT, 0.05)
 	var moved := ch.gpos - start
-	_check(moved.x > 0.5 and moved.y < -0.5 and fog.lights[ch.light_index].pos == ch.gpos,
+	_check(moved.x > 0.4 and moved.y < -0.4 and fog.lights[ch.light_index].pos == ch.gpos,
 			"D walks Charlie right on screen, and his light goes with him")
+	# the same speed on screen whichever way he walks (owner: up/down was faster)
+	var px := {}
+	for d in [Vector2.RIGHT, Vector2.UP]:
+		ch.gpos = Vector2(14.5, 12.5)
+		var a := Iso.to_screen(ch.gpos)
+		ch.walk(d, 0.1)
+		px[d] = Iso.to_screen(ch.gpos).distance_to(a)
+	_check(absf(px[Vector2.RIGHT] - px[Vector2.UP]) < 0.5, "Charlie walks as fast up and down as left and right")
 	ch.gpos = Vector2(14.5, 12.5)
 	for i in 400:
 		ch.walk(Vector2.UP, 0.05)

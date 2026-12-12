@@ -21,7 +21,10 @@ const WALK_FPS := 15.0
 const IDLE_FPS := 5.0
 
 ## Tiles per second (a bit quicker than a Bone Crab: he has to get around).
-const SPEED := 2.4
+## Screen pixels per second, the same in every direction (SwampGame's player.gd moves
+## in screen pixels too). Moving by grid tiles made up/down twice as fast as left/right
+## on screen, because a tile is twice as wide as it is tall.
+const SCREEN_SPEED := 86.0
 const LANTERN_RADIUS := 1.8
 const LANTERN_RATE := 1.6
 ## Picks up anything within this many tiles of his feet.
@@ -90,7 +93,7 @@ func can_stand(g: Vector2) -> bool:
 func walk(screen_dir: Vector2, delta: float) -> void:
 	walking = screen_dir != Vector2.ZERO
 	if walking:
-		var g := Iso.to_grid(screen_dir).normalized() * SPEED * delta
+		var g := Iso.to_grid(screen_dir.normalized() * SCREEN_SPEED * delta)
 		# slide along shores: try the whole step, then each half of it
 		if can_stand(gpos + g):
 			gpos += g
