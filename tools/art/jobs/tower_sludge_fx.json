@@ -1,0 +1,10 @@
+{
+  "name": "towers/sludge_fx",
+  "aspect": "1:1",
+  "style": "none",
+  "ref_max": 1376,
+  "refs": [
+    "art/source/towers/concept_witch_cauldron.png"
+  ],
+  "prompt": "The reference image is the approved design of the WITCH CAULDRON tower for a grim swamp tower defence game. Copy the reference's exact pixel-art style: crisp chunky hand-placed pixels, bold dark brown-black outlines, light from the upper left, muted dark wet weathered colours. No purple or pink anywhere. NO text, NO labels, NO grid lines. A SPRITE SHEET of effect frames for its toxic green sludge, arranged in a strict invisible grid of 4 columns x 4 rows, each frame centred in its own grid cell with wide empty gaps, on perfectly flat solid magenta (#FF00FF). ROW 1, a flying GLOB of glossy toxic green sludge, 4 tumbling frames, each turned and squashed differently, a few drips trailing. ROW 2 and ROW 3, a SPLASH of the sludge hitting the ground, seen from above in isometric view, FLAT on the ground and twice as wide as tall, 6 frames in order (row 2 frames 1 to 4, row 3 frames 5 and 6): 1 the glob just landing, 2 a wide splash with droplets flying, 3 the splash at its widest, 4 droplets falling back, 5 a settling puddle with bubbles, 6 a calm flat puddle. ROW 3 cell 3: a LINGERING SPLAT: a flat isometric puddle of green sludge on the ground, twice as wide as tall, with a couple of bubbles. ROW 3 cell 4 and all of ROW 4 stay empty magenta."
+}

@@ -1,0 +1,8 @@
+{
+  "name": "towers/crow_trees",
+  "aspect": "16:9",
+  "style": "none",
+  "ref_max": 1376,
+  "refs": ["art/source/towers/concept_crow_roost.png"],
+  "prompt": "The reference image is the approved design of the CROW ROOST tower for a grim swamp tower defence game. Copy its exact pixel-art style: crisp chunky hand-placed pixels, bold dark brown-black outlines, light from the upper left. A sheet of exactly 3 dead trees side by side, evenly spaced, each standing alone on flat solid magenta (#FF00FF), with NO birds at all, NO text and NO square grass tile: each stands on just a small clump of dark roots and mud. Same isometric three-quarter view and same scale as the reference. 1) ROOST: the tree from the reference, exactly, but with every crow removed, its branches bare and empty. 2) MURDER ROOST: the same kind of tree but older, wider and more gnarled, with many more bare perching branches, a few old rags and a small bone charm hanging from them. 3) RAVEN ROOST: a taller, more twisted dead tree with a big dark messy stick nest on its top fork. All three about the same height except the raven roost a little taller. Muted dark browns and greys, a little green moss; no purple or pink anywhere."
+}

@@ -1,0 +1,10 @@
+{
+  "name": "towers/harpoon_stumps",
+  "aspect": "16:9",
+  "style": "none",
+  "ref_max": 1376,
+  "refs": [
+    "art/source/towers/concept_harpoon_stump.png"
+  ],
+  "prompt": "The reference image is the approved design of the HARPOON STUMP tower for a grim swamp tower defence game. Copy its exact pixel-art style: crisp chunky hand-placed pixels, bold dark brown-black outlines, light from the upper left, muted dark wet weathered colours. No purple or pink anywhere. NO text, NO labels. A sheet of exactly 3 tree STUMPS side by side, evenly spaced, each alone on flat solid magenta (#FF00FF), same isometric three-quarter view and scale as the reference, with NO harpoon launcher on top: each stump has a flat sawn top (seen from above as an ellipse) where a launcher will be mounted later, and NO square grass tile: just a small clump of roots and mud at the base. 1) STUMP: the rotten hollow stump from the reference with its coil of rope at the foot. 2) WHALER STUMP: a bigger, wider stump bound with two rusty iron bands, an old whale rib and a coil of thick rope leaning on it. 3) CHAIN STUMP: the stump with a rusty iron winch drum bolted to its side, wound with heavy chain."
+}

@@ -1,0 +1,11 @@
+{
+  "name": "towers/harpoon_parts_base",
+  "aspect": "16:9",
+  "style": "none",
+  "ref_max": 1376,
+  "refs": [
+    "art/source/towers/harpoon_parts_whaler.png",
+    "art/source/towers/guide_harpoon_parts.png"
+  ],
+  "prompt": "The FIRST reference image shows the layout and style to copy: a bigger cannon in the same four aims (the 3rd and 4th aim up-right with the muzzle at the upper right). Draw a SMALLER, plainer gun instead as described below. Copy its exact pixel-art style: crisp chunky hand-placed pixels, bold dark brown-black outlines, light from the upper left, muted dark wet weathered colours. No purple or pink anywhere. NO text, NO labels. The SECOND reference image is a layout guide: REPAINT it as a parts sheet, everything exactly on its grey shapes, in isometric three-quarter view from above, on perfectly flat solid magenta (#FF00FF) with no grid lines. TOP ROW: 4 times the SAME launcher, an old rusty WHALING HARPOON GUN: a short rusty iron barrel on an iron swivel bracket with a small crank handle on its side, WITHOUT any harpoon in it (an empty dark barrel mouth), no stump, no rope coil: the grey block is its swivel bracket and the wide grey bar its barrel. 1 aimed down-right (south-east), crank handle up. 2 the same, crank handle turned down. 3 aimed up-right (north-east): the open muzzle at the UPPER RIGHT end of the grey bar, the closed back end at the lower left, crank handle up. 4 the same, crank handle turned down. BOTTOM ROW: the harpoon ALONE, a plain rusty iron harpoon: a long shaft with a barbed arrow tip and a short frayed rope tied to its tail, drawn exactly along each dark grey line, tip at the right end: 1 aimed down-right, 2 aimed up-right, 3 flat pointing right. The 4th bottom cell stays empty magenta."
+}

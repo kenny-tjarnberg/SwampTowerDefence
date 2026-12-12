@@ -1,0 +1,10 @@
+{
+  "name": "towers/cauldron_parts",
+  "aspect": "1:1",
+  "style": "none",
+  "ref_max": 1376,
+  "refs": [
+    "art/source/towers/concept_witch_cauldron.png"
+  ],
+  "prompt": "The reference image is the approved design of the WITCH CAULDRON tower for a grim swamp tower defence game. Copy the reference's exact pixel-art style: crisp chunky hand-placed pixels, bold dark brown-black outlines, light from the upper left, muted dark wet weathered colours. No purple or pink anywhere. NO text, NO labels, NO grid lines. A SPRITE SHEET of animation parts for it, arranged in a strict invisible grid of 4 columns x 4 rows, each part centred in its own grid cell with wide empty gaps, on perfectly flat solid magenta (#FF00FF). ROW 1, a BUBBLE of toxic green sludge, 4 frames: 1 a small bubble rising, 2 a big round glossy bubble, 3 the bubble bursting, 4 a few green droplets flying up. ROW 2, STEAM rising from the pot, 4 frames of a pale grey-green wisp curling upwards, each a little different, the last fading. ROW 3, the FIRE under the pot, 4 flicker frames of small orange and yellow flames licking upwards over embers, each different. ROW 4, a big old wooden LADLE with a long handle, in 4 poses: 1 standing upright, bowl down as if resting in a pot; 2 tilted back, its bowl full of green sludge; 3 raised high behind, bowl full of green sludge; 4 swung forward and down, its bowl empty."
+}
