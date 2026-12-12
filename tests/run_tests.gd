@@ -49,7 +49,7 @@ func _process(_delta: float) -> bool:
 	_check(Enemy.facing_for(Vector2(1, 0)) == Enemy.Facing.SE and Enemy.facing_for(Vector2(0, 1)) == Enemy.Facing.SW
 			and Enemy.facing_for(Vector2(-1, 0)) == Enemy.Facing.NW and Enemy.facing_for(Vector2(0, -1)) == Enemy.Facing.NE,
 			"sailor: faces the way it walks on screen")
-	_check(_scene.overlay.material != null, "main scene: fog overlay has its shader")
+	_check(_scene.overlay.get_child_count() > IsleMap.WIDTH * IsleMap.HEIGHT, "main scene: the fog is made of the main game's fog pieces")
 	# zoom keeps the spot under the mouse still, and stays within its limits
 	var sp := Vector2(900, 200)
 	var before: Vector2 = _scene._screen_to_world(sp)

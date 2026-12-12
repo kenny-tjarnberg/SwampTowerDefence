@@ -108,7 +108,7 @@ func _ready() -> void:
 	overlay = FogOverlay.new()
 	overlay.position = MAP_ORIGIN
 	add_child(overlay)
-	overlay.setup(fog, isle.bounds_px())
+	overlay.setup(fog, isle.bounds_px(), isle)
 	overlay.modulate = Color(0.78, 0.84, 0.84)  # night fog, not daylight white
 
 	pulse_layer = Node2D.new()
