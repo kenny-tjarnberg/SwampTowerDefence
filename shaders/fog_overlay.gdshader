@@ -1,15 +1,19 @@
 shader_type canvas_item;
 render_mode unshaded;
-// The Bogbreath drawn over the isle. fog_tex holds one texel per tile (red = fog / 3)
-// and is read with linear filtering, so fog blends from tile to tile. Wispy noise,
+// The Bogbreath drawn over the isle, in the 2.5D isometric view. fog_tex holds one
+// texel per tile (red = fog / 3) and is read with linear filtering, so fog blends
+// from tile to tile. Each screen pixel is turned back into a grid position
+// (64x32 diamonds, as scripts/core/iso.gd) to look its fog up. Wispy noise,
 // scrolled by the wind, breaks the edges up, and like the main game's bogbreath
 // shader it thins in chunky pixels with a 2x2 ordered dither, never a soft blur.
 
 uniform sampler2D fog_tex : filter_linear, repeat_disable;
 uniform vec2 grid_size = vec2(16.0, 12.0);
-uniform float tile_px = 48.0;
+uniform vec2 rect_origin = vec2(0.0);   // this rect's top-left in the map's local space
+uniform vec2 rect_size = vec2(896.0, 464.0);
+uniform vec2 tile_size = vec2(64.0, 32.0);
 uniform float pixel = 3.0;               // one art pixel, in screen pixels
-uniform vec2 noise_offset = vec2(0.0);   // tiles; the script moves it with the wind
+uniform vec2 noise_offset = vec2(0.0);   // in noise units; the script moves it with the wind
 uniform vec4 fog_color : source_color = vec4(0.70, 0.76, 0.68, 1.0);
 uniform vec4 fog_shade : source_color = vec4(0.46, 0.53, 0.47, 1.0);
 uniform float max_alpha = 0.93;
@@ -31,10 +35,17 @@ float fbm(vec2 p) {
 }
 
 void fragment() {
-	vec2 map_px = grid_size * tile_px;
-	vec2 px = floor(UV * map_px / pixel);              // chunky pixel index
-	vec2 tiles = (px + 0.5) * pixel / tile_px;         // position in tile units
-	float dens = texture(fog_tex, tiles / grid_size).r; // 0..1 (fog / 3)
+	vec2 local = UV * rect_size + rect_origin;
+	vec2 px = floor(local / pixel);                     // chunky pixel index
+	vec2 lp = (px + 0.5) * pixel;                       // its middle, map-local
+	float a_ = lp.x / (tile_size.x * 0.5);
+	float b_ = lp.y / (tile_size.y * 0.5);
+	vec2 grid = vec2(a_ + b_, b_ - a_) * 0.5;           // grid position in tiles
+	float dens = texture(fog_tex, grid / grid_size).r;  // 0..1 (fog / 3)
+	// fade out just past the edge of the map
+	float edge = min(min(grid.x, grid.y), min(grid_size.x - grid.x, grid_size.y - grid.y));
+	dens *= smoothstep(-0.6, 0.2, edge);
+	vec2 tiles = lp / 48.0;                             // noise runs in screen space
 
 	float t = TIME;
 	float n = fbm(tiles * 0.8 - noise_offset + vec2(t * 0.04, t * 0.025));

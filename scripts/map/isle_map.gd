@@ -2,11 +2,12 @@ class_name IsleMap
 extends Node2D
 ## The Dock shore of the isle: a 16 x 12 tile grid with the Keeper's cabin in the
 ## middle, one channel coming in from the west to the dock and one beach lane
-## coming up from the south-east. Placeholder art: flat coloured tiles.
+## coming up from the south-east. Drawn in the main game's 2.5D isometric view
+## (scripts/core/iso.gd) as placeholder diamonds; the cabin is a CabinBlock, so it
+## sorts by depth with the drowned.
 
 enum Tile { DEEP_WATER, CHANNEL, MUD, REEDS, DRY, BEACH, DOCK, CABIN }
 
-const TILE_PX := 48
 const WIDTH := 16
 const HEIGHT := 12
 
@@ -45,8 +46,6 @@ const TILE_COLORS := {
 }
 
 var tiles: Array[int] = []
-## Set by main so the cabin windows show which lives are left.
-var cabin: CabinLives
 
 
 func _init() -> void:
@@ -96,60 +95,93 @@ func cabin_tiles() -> Array[Vector2i]:
 	return out
 
 
-func cell_to_local(c: Vector2i) -> Vector2:
-	return Vector2(c * TILE_PX)
+## Screen position (this node's local space) of a point on the grid. Water tiles sit
+## Iso.WATER_DROP lower than land.
+func grid_to_local(g: Vector2) -> Vector2:
+	var c := Vector2i(floor(g.x), floor(g.y))
+	return Iso.to_screen(g) + Vector2(0, Iso.WATER_DROP if is_water(c) else 0.0)
 
 
-## Tile units (fractional) of a point in this node's local space.
+## Grid position (fractional tiles) under a point in this node's local space,
+## read on the land's level.
 func local_to_tiles(p: Vector2) -> Vector2:
-	return p / TILE_PX
+	return Iso.to_grid(p)
 
 
-func size_px() -> Vector2:
-	return Vector2(WIDTH * TILE_PX, HEIGHT * TILE_PX)
+## The map's box on screen, in this node's local space (water drop included).
+func bounds_px() -> Rect2:
+	var left := -HEIGHT * Iso.TILE_W / 2.0
+	var right := WIDTH * Iso.TILE_W / 2.0
+	var bottom := (WIDTH + HEIGHT) * Iso.TILE_H / 2.0 + Iso.WATER_DROP
+	return Rect2(left, 0.0, right - left, bottom)
+
+
+const BANK_COLORS := {
+	Tile.MUD: Color("261f14"), Tile.REEDS: Color("22281a"), Tile.DRY: Color("2f2a1b"),
+	Tile.BEACH: Color("4a4230"), Tile.CABIN: Color("2f2a1b"), Tile.DOCK: Color("2a2017"),
+}
 
 
 func _draw() -> void:
+	# water first, a step below the land
 	for y in HEIGHT:
 		for x in WIDTH:
-			var t: int = tiles[y * WIDTH + x]
-			var r := Rect2(x * TILE_PX, y * TILE_PX, TILE_PX, TILE_PX)
-			draw_rect(r, TILE_COLORS[t])
-			_draw_tile_detail(t, r, Vector2i(x, y))
-	# the Keeper's Light on the cabin roof
-	var lc := cabin_centre() * TILE_PX
-	draw_circle(lc, 30.0, Color(1.0, 0.8, 0.4, 0.10))
-	draw_circle(lc, 16.0, Color(1.0, 0.82, 0.45, 0.25))
-	draw_circle(lc, 6.0, Color(1.0, 0.88, 0.55, 0.9))
+			var c := Vector2i(x, y)
+			if is_water(c):
+				var t := tile_at(c)
+				draw_colored_polygon(Iso.diamond(c, Iso.WATER_DROP), TILE_COLORS[t])
+				_draw_tile_detail(t, c)
+	# then land, back to front, each with its earth bank where it meets water
+	for s in WIDTH + HEIGHT - 1:
+		for x in WIDTH:
+			var y := s - x
+			if y < 0 or y >= HEIGHT:
+				continue
+			var c := Vector2i(x, y)
+			if is_water(c):
+				continue
+			var t := tile_at(c)
+			var d := Iso.diamond(c)
+			var bank: Color = BANK_COLORS.get(t, Color("2f2a1b"))
+			var drop := Vector2(0, Iso.WATER_DROP)
+			if is_water(c + Vector2i(1, 0)):   # bank on the lower-right edge
+				draw_colored_polygon(PackedVector2Array([d[1], d[2], d[2] + drop, d[1] + drop]), bank.darkened(0.25))
+			if is_water(c + Vector2i(0, 1)):   # bank on the lower-left edge
+				draw_colored_polygon(PackedVector2Array([d[3], d[2], d[2] + drop, d[3] + drop]), bank)
+			var top: Color = TILE_COLORS[Tile.DRY] if t == Tile.CABIN else TILE_COLORS[t]
+			draw_colored_polygon(d, top)
+			draw_polyline(PackedVector2Array([d[3], d[0], d[1]]), top.lightened(0.08), 1.0)
+			_draw_tile_detail(t, c)
+
+
+## A point inside tile c, u and v from 0 to 1 across it, on screen.
+func _at(c: Vector2i, u: float, v: float, drop: float = 0.0) -> Vector2:
+	return Iso.to_screen(Vector2(c) + Vector2(u, v)) + Vector2(0, drop)
 
 
 ## A few chunky marks per tile so the placeholder ground reads at a glance.
-func _draw_tile_detail(t: int, r: Rect2, cell: Vector2i) -> void:
-	var p := r.position
+func _draw_tile_detail(t: int, c: Vector2i) -> void:
 	match t:
 		Tile.DEEP_WATER, Tile.CHANNEL:
-			var c := Color(1, 1, 1, 0.05 if t == Tile.DEEP_WATER else 0.09)
-			draw_rect(Rect2(p + Vector2(6, 12), Vector2(12, 3)), c)
-			draw_rect(Rect2(p + Vector2(27, 30), Vector2(12, 3)), c)
+			var col := Color(1, 1, 1, 0.05 if t == Tile.DEEP_WATER else 0.09)
+			var dr := Iso.WATER_DROP
+			draw_line(_at(c, 0.2, 0.3, dr), _at(c, 0.45, 0.3, dr), col, 2.0)
+			draw_line(_at(c, 0.55, 0.7, dr), _at(c, 0.8, 0.7, dr), col, 2.0)
 		Tile.REEDS:
-			var c := Color("4d6133")
-			for i in 4:
-				draw_rect(Rect2(p + Vector2(6 + i * 11, 15 + (i % 2) * 9), Vector2(3, 21)), c)
+			var col := Color("4d6133")
+			for i in 5:
+				var base := _at(c, 0.2 + 0.15 * i, 0.75 - 0.12 * i)
+				draw_line(base, base + Vector2(0, -12 - (i % 2) * 5), col, 2.0)
 		Tile.MUD:
-			draw_rect(Rect2(p + Vector2(9, 18), Vector2(9, 6)), Color("2e2819"))
-			draw_rect(Rect2(p + Vector2(30, 33), Vector2(6, 3)), Color("2e2819"))
+			draw_colored_polygon(Iso.ellipse(Vector2(c) + Vector2(0.35, 0.4), 0.15, 10), Color("2e2819"))
+			draw_colored_polygon(Iso.ellipse(Vector2(c) + Vector2(0.7, 0.7), 0.1, 10), Color("2e2819"))
 		Tile.BEACH:
-			draw_rect(Rect2(p + Vector2(12, 9), Vector2(3, 3)), Color("857a58"))
-			draw_rect(Rect2(p + Vector2(33, 27), Vector2(3, 3)), Color("857a58"))
+			draw_rect(Rect2(_at(c, 0.3, 0.3), Vector2(3, 2)), Color("857a58"))
+			draw_rect(Rect2(_at(c, 0.7, 0.6), Vector2(3, 2)), Color("857a58"))
 		Tile.DOCK:
 			for i in 4:
-				draw_rect(Rect2(p + Vector2(0, i * 12), Vector2(48, 2)), Color("3b2d1f"))
-		Tile.CABIN:
-			draw_rect(r.grow(-3), Color("3b2a1d"))
-			var lit := true
-			if cabin != null:
-				var i := cabin.window_tiles.find(cell)
-				lit = i < 0 or cabin.lit[i]
-			draw_rect(Rect2(p + Vector2(18, 18), Vector2(12, 12)), Color("e0b060") if lit else Color("141110"))
-			if not lit:
-				draw_line(p + Vector2(18, 18), p + Vector2(30, 30), Color("3b2a1d"), 2.0)
+				var v := 0.125 + i * 0.25
+				draw_line(_at(c, 0.0, v), _at(c, 1.0, v), Color("3b2d1f"), 1.5)
+			# posts down into the water
+			for p in [_at(c, 0.0, 1.0), _at(c, 1.0, 1.0)]:
+				draw_line(p, p + Vector2(0, Iso.WATER_DROP), Color("2a2017"), 3.0)

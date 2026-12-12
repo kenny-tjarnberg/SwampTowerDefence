@@ -14,7 +14,7 @@ extends Node2D
 
 const TICK := 0.1                 # the fog simulation runs 10 times a second
 const BRUSH_RATE := 4.0           # fog levels per second under the brush
-const MAP_ORIGIN := Vector2(24, 72)
+const MAP_ORIGIN := Vector2(408, 124)   # where grid (0, 0)'s top corner sits on screen
 const KEEPER_LIGHT_RADIUS := 1.5
 const KEEPER_LIGHT_RATE := 1.2
 const ZAP_DAMAGE := 25.0
@@ -32,6 +32,7 @@ var banner: Label
 var title: Label
 var lose_screen: CanvasLayer
 var lose_text: Label
+var block: CabinBlock
 
 var paused := false
 var speed := 1.0
@@ -51,8 +52,6 @@ func _ready() -> void:
 	add_child(isle)
 
 	cabin = CabinLives.new(isle.cabin_tiles())
-	isle.cabin = cabin
-	cabin.window_snuffed.connect(func(_i: int) -> void: isle.queue_redraw())
 	lanes = LanePaths.new(isle, fog)
 
 	# the drowned are drawn under the fog: it is their cover
@@ -61,11 +60,14 @@ func _ready() -> void:
 	add_child(director)
 	director.setup(lanes, fog, cabin)
 	director.lost.connect(_on_lost)
+	block = CabinBlock.new()
+	director.add_child(block)
+	block.setup(cabin, isle.cabin_centre())
 
 	overlay = FogOverlay.new()
 	overlay.position = MAP_ORIGIN
 	add_child(overlay)
-	overlay.setup(fog, IsleMap.TILE_PX)
+	overlay.setup(fog, isle.bounds_px())
 
 	debug_layer = Node2D.new()
 	debug_layer.position = MAP_ORIGIN
@@ -73,10 +75,10 @@ func _ready() -> void:
 	add_child(debug_layer)
 
 	title = _make_label(Vector2(24, 14), 24)
-	title.text = "What the Bog Takes  ·  milestone 2: lanes and enemies"
+	title.text = "What the Bog Takes  ·  2.5D view, lanes and enemies"
 	banner = _make_label(Vector2(24, 46), 16)
 	banner.add_theme_color_override("font_color", Color("e0c48a"))
-	hud = _make_label(Vector2(MAP_ORIGIN.x + isle.size_px().x + 28, 72), 15)
+	hud = _make_label(Vector2(MAP_ORIGIN.x + isle.bounds_px().end.x + 24, 72), 15)
 	_build_lose_screen()
 
 	_keeper_light_index = fog.add_light(isle.cabin_centre(), KEEPER_LIGHT_RADIUS, KEEPER_LIGHT_RATE)
@@ -156,6 +158,7 @@ func try_again() -> void:
 	reset_demo_fog()
 	lose_screen.visible = false
 	isle.queue_redraw()
+	block.queue_redraw()
 
 
 func _on_lost(night: int) -> void:
@@ -253,50 +256,58 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _draw_debug() -> void:
 	var font := ThemeDB.fallback_font
-	var tp := IsleMap.TILE_PX
 	if show_numbers:
 		var level_colors := [Color(1, 1, 1, 0.0), Color("9fb7a0"), Color("d8d27a"), Color("e8836a")]
 		for y in IsleMap.HEIGHT:
 			for x in IsleMap.WIDTH:
 				var c := Vector2i(x, y)
 				var lv := fog.level(c)
-				var r := Rect2(x * tp, y * tp, tp, tp)
 				if lv > 0:
-					debug_layer.draw_rect(r.grow(-1), level_colors[lv], false, 1.0)
-				debug_layer.draw_string(font, r.position + Vector2(4, 28), "%.1f" % fog.get_fog(c),
-						HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(1, 1, 1, 0.85))
+					var d := Iso.diamond(c)
+					debug_layer.draw_polyline(d + PackedVector2Array([d[0]]), level_colors[lv], 1.0)
+				var mid := Iso.to_screen(Vector2(c) + Vector2(0.5, 0.5))
+				debug_layer.draw_string(font, mid + Vector2(-11, 5), "%.1f" % fog.get_fog(c),
+						HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(1, 1, 1, 0.85))
 		# the lanes: where walkers and swimmers would go from their spawn points right now
 		for route in [LanePaths.Route.WALK, LanePaths.Route.SWIM]:
 			var col := Color("e0c48a") if route == LanePaths.Route.WALK else Color("7fb8c4")
 			for s in lanes.spawn_tiles(route):
 				var path := lanes.path_to_goal(route, s)
 				for i in range(1, path.size()):
-					debug_layer.draw_line((Vector2(path[i - 1]) + Vector2(0.5, 0.5)) * tp,
-							(Vector2(path[i]) + Vector2(0.5, 0.5)) * tp, col, 2.0)
-	# brush outline under the mouse
+					debug_layer.draw_line(isle.grid_to_local(Vector2(path[i - 1]) + Vector2(0.5, 0.5)),
+							isle.grid_to_local(Vector2(path[i]) + Vector2(0.5, 0.5)), col, 2.0)
+	# brush outline under the mouse, as a circle lying on the ground
 	var mt := _mouse_tiles()
-	if mt.x >= 0 and mt.y >= 0 and mt.x <= IsleMap.WIDTH and mt.y <= IsleMap.HEIGHT:
+	if mt.x >= -1 and mt.y >= -1 and mt.x <= IsleMap.WIDTH + 1 and mt.y <= IsleMap.HEIGHT + 1:
 		var col := Color(0.9, 0.9, 0.8, 0.5)
 		if Input.is_key_pressed(KEY_SHIFT):
-			debug_layer.draw_arc(mt * tp, ZAP_RADIUS * tp, 0.0, TAU, 32, Color(1.0, 0.8, 0.4, 0.8), 2.0)
+			debug_layer.draw_polyline(Iso.ellipse(mt, ZAP_RADIUS), Color(1.0, 0.8, 0.4, 0.8), 2.0)
 		else:
-			debug_layer.draw_arc(mt * tp, (brush_radius + 0.5) * tp, 0.0, TAU, 48, col, 1.5)
-		debug_layer.draw_circle(mt * tp, 2.0, col)
-	# wind vane beside the map
-	var vane := Vector2(isle.size_px().x + 28 + 60, isle.size_px().y - 50)
-	debug_layer.draw_arc(vane, 40.0, 0.0, TAU, 32, Color("3d4a40"), 2.0)
+			debug_layer.draw_polyline(Iso.ellipse(mt, brush_radius + 0.5, 48), col, 1.5)
+		debug_layer.draw_circle(Iso.to_screen(mt), 2.0, col)
+	# wind vane beside the map, drawn lying flat like the map so N/E match the isle
+	var vane := Vector2(isle.bounds_px().end.x + 24 + 110, isle.bounds_px().end.y + 76)
+	debug_layer.draw_polyline(_vane_points(vane, 1.6), Color("3d4a40"), 2.0)
 	for i in 8:
-		var d := Vector2(FogGrid.WIND_DIRS[i]).normalized()
-		debug_layer.draw_string(font, vane + d * 54.0 + Vector2(-8, 5), FogGrid.WIND_NAMES[i],
+		var d := Iso.to_screen(Vector2(FogGrid.WIND_DIRS[i]).normalized() * 2.15)
+		debug_layer.draw_string(font, vane + d + Vector2(-8, 5), FogGrid.WIND_NAMES[i],
 				HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color("6f7b6c"))
 	if fog.wind_strength > 0:
-		var wd := Vector2(fog.wind_vector()).normalized()
-		var tip := vane + wd * (12.0 + 9.0 * fog.wind_strength)
-		debug_layer.draw_line(vane - wd * 18.0, tip, Color("d8d2a8"), 3.0)
-		debug_layer.draw_line(tip, tip - wd.rotated(0.5) * 10.0, Color("d8d2a8"), 3.0)
-		debug_layer.draw_line(tip, tip - wd.rotated(-0.5) * 10.0, Color("d8d2a8"), 3.0)
+		var wd := Iso.to_screen(Vector2(fog.wind_vector()).normalized())
+		var n := wd.normalized()
+		var tip := vane + wd * (0.5 + 0.3 * fog.wind_strength)
+		debug_layer.draw_line(vane - wd * 0.6, tip, Color("d8d2a8"), 3.0)
+		debug_layer.draw_line(tip, tip - n.rotated(0.5) * 10.0, Color("d8d2a8"), 3.0)
+		debug_layer.draw_line(tip, tip - n.rotated(-0.5) * 10.0, Color("d8d2a8"), 3.0)
 	else:
 		debug_layer.draw_circle(vane, 4.0, Color("d8d2a8"))
+
+
+func _vane_points(centre: Vector2, radius: float) -> PackedVector2Array:
+	var pts := Iso.ellipse(Vector2.ZERO, radius, 40)
+	for i in pts.size():
+		pts[i] += centre
+	return pts
 
 
 func _update_hud() -> void:

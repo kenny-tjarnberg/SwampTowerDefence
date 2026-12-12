@@ -31,6 +31,7 @@ func _initialize() -> void:
 	_test_night_clears()
 	_test_fog_confuses()
 	_test_zap()
+	_test_iso()
 	# smoke test: the real scene runs for a few frames
 	_scene = load("res://scenes/main.tscn").instantiate()
 	root.add_child(_scene)
@@ -403,4 +404,29 @@ func _test_zap() -> void:
 	_check(is_equal_approx(e.hp, 25.0 * 1.12 - 10.0), "the debug zap hurts the drowned under it")
 	d.zap(Vector2(9.5, 7.5), 0.7, 100.0)
 	_check(d.kills == 1, "the drowned die when their HP runs out")
+	_free_world(w)
+
+
+# --- the 2.5D isometric view ---
+
+func _test_iso() -> void:
+	var g := Vector2(3.25, 7.5)
+	_check(Iso.to_grid(Iso.to_screen(g)).is_equal_approx(g), "isometric: grid -> screen -> grid comes back the same")
+	_check(Iso.to_screen(Vector2(1, 0)) == Vector2(32, 16) and Iso.to_screen(Vector2(0, 1)) == Vector2(-32, 16),
+			"isometric: 64x32 diamonds, grid x runs down-right and grid y down-left")
+	var w := _world()
+	var isle: IsleMap = w.isle
+	var land := isle.grid_to_local(Vector2(8.5, 7.5))
+	var water := isle.grid_to_local(Vector2(0.5, 0.5))
+	_check(land == Iso.to_screen(Vector2(8.5, 7.5)) and water == Iso.to_screen(Vector2(0.5, 0.5)) + Vector2(0, Iso.WATER_DROP),
+			"water is drawn 16 px below the land")
+	var crab: Enemy = w.director.spawn(EnemyTypes.Kind.BONE_CRAB, Vector2i(9, 11))
+	_check(crab.position == isle.grid_to_local(crab.gpos), "the drowned are drawn where they stand on the grid")
+	w.director.state = NightDirector.State.NIGHT
+	_run(w.director, 1.0)
+	_check(crab.position == isle.grid_to_local(crab.gpos) and crab.gpos != Vector2(9.5, 11.5),
+			"a walking drowned's drawing follows it")
+	_check(w.director.y_sort_enabled, "the drowned and the cabin sort by depth")
+	var b := isle.bounds_px()
+	_check(b.size == Vector2(896, 464), "the isle is 896 x 464 px on screen")
 	_free_world(w)

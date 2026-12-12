@@ -7,6 +7,10 @@ The design lives in the concept doc ("First prototype plan" section).
 
 Open the folder in Godot 4.6.2 and press F5.
 
+The view is 2.5D isometric like the main game (64x32 diamonds, water 16 px below the
+land, `scripts/core/iso.gd`). Everything simulates on the flat 16 x 12 grid; only
+drawing and the mouse go through `Iso`.
+
 ## Milestones
 1. **Fog grid** (done): the Dock shore tile map, fog values per tile with spread,
    wind drift and thinning, the Keeper's Light burning a clearing, the fog shader
@@ -28,6 +32,8 @@ scripts/fog/fog_grid.gd       FogGrid: the fog simulation, pure data, tested hea
 scripts/fog/fog_overlay.gd    FogOverlay: copies the grid into a 16x12 texture for the shader
 shaders/fog_overlay.gdshader  wispy, dithered fog drawn from that texture
 scripts/map/isle_map.gd       IsleMap: the Dock shore layout and placeholder tile drawing
+scripts/map/cabin_block.gd    CabinBlock: the cabin, its 4 windows and the Keeper's Light, sorted with the drowned
+scripts/core/iso.gd          Iso: grid <-> screen for 64x32 diamonds (same as the main game)
 scripts/lanes/lane_paths.gd   LanePaths: walker and swimmer routes, fog and mud costs
 scripts/enemies/            EnemyTypes (stats, fog effects) and Enemy (movement, drawing)
 scripts/night/              NightDirector (waves, spawning, losing) and CabinLives (windows)

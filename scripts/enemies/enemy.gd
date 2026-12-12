@@ -3,7 +3,8 @@ extends Node2D
 ## One of the drowned. Walks tile to tile along its lane towards the cabin.
 ## Fog slows it and, in Fog or Thick, can send it the wrong way. The night
 ## director moves it with advance(), so pausing and speed-up work for free.
-## Position is in isle-map pixels (the parent sits at the map origin).
+## It moves on the flat grid (gpos, in tiles); its node position is only where it is
+## drawn, through the isometric view (the parent sits at the map origin).
 
 signal reached_goal(enemy: Enemy)
 signal died(enemy: Enemy)
@@ -24,6 +25,8 @@ var _step_time := 0.0
 var _flash := 0.0
 var _bob := 0.0
 var done := false
+## Where it is on the grid, in tiles (the middle of a tile is x + 0.5).
+var gpos := Vector2.ZERO
 
 
 func setup(p_kind: int, spawn: Vector2i, p_lanes: LanePaths, p_fog: FogGrid,
@@ -38,18 +41,19 @@ func setup(p_kind: int, spawn: Vector2i, p_lanes: LanePaths, p_fog: FogGrid,
 	rng = p_rng
 	tile = spawn
 	next_tile = spawn
-	position = _centre(spawn)
+	gpos = _centre(spawn)
+	_place()
 	_bob = rng.randf() * TAU
 	_choose_next()
 
 
 static func _centre(c: Vector2i) -> Vector2:
-	return (Vector2(c) + Vector2(0.5, 0.5)) * IsleMap.TILE_PX
+	return Vector2(c) + Vector2(0.5, 0.5)
 
 
 ## The tile it is standing in right now (by position, not by path).
 func current_tile() -> Vector2i:
-	return Vector2i(floor(position.x / IsleMap.TILE_PX), floor(position.y / IsleMap.TILE_PX))
+	return Vector2i(floor(gpos.x), floor(gpos.y))
 
 
 ## Tiles per second right now, after fog and mud.
@@ -67,15 +71,21 @@ func advance(delta: float) -> void:
 	_flash = maxf(_flash - delta, 0.0)
 	_bob += delta * 3.0
 	_step_time += delta
-	var move := current_speed() * IsleMap.TILE_PX * delta
+	var move := current_speed() * delta
 	var target := _centre(next_tile)
-	var to := target - position
+	var to := target - gpos
 	if to.length() <= move:
-		position = target
+		gpos = target
 		_arrive(next_tile)
 	else:
-		position += to.normalized() * move
+		gpos += to.normalized() * move
+	_place()
 	queue_redraw()
+
+
+## Put the node where gpos is on screen: swimmers sit down at the water level.
+func _place() -> void:
+	position = lanes.isle.grid_to_local(gpos)
 
 
 func _arrive(c: Vector2i) -> void:
@@ -126,7 +136,10 @@ func _draw() -> void:
 	if _flash > 0.0:
 		col = Color(1, 0.95, 0.8)
 	var bob := sin(_bob) * 1.5
-	draw_circle(Vector2(0, r * 0.55), r * 0.8, Color(0, 0, 0, 0.35))  # shadow
+	# a flat shadow on the ground at its feet, then the body stands up from it
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, 0.5))
+	draw_circle(Vector2.ZERO, r * 0.9, Color(0, 0, 0, 0.35))
+	draw_set_transform(Vector2(0, -r * 0.9), 0.0, Vector2.ONE)
 	match kind:
 		EnemyTypes.Kind.BLOATED_SAILOR:
 			draw_circle(Vector2(0, bob), r, col)
@@ -142,7 +155,8 @@ func _draw() -> void:
 			draw_circle(Vector2.ZERO, r, col)
 			draw_circle(Vector2(-r * 0.4, -r * 0.5), 1.5, Color("1a1a14"))
 			draw_circle(Vector2(r * 0.4, -r * 0.5), 1.5, Color("1a1a14"))
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	if hp < max_hp:
 		var w := r * 2.0
-		draw_rect(Rect2(-r, -r - 9, w, 3), Color(0, 0, 0, 0.6))
-		draw_rect(Rect2(-r, -r - 9, w * maxf(hp / max_hp, 0.0), 3), Color("c9a24a"))
+		draw_rect(Rect2(-r, -r * 2.0 - 10, w, 3), Color(0, 0, 0, 0.6))
+		draw_rect(Rect2(-r, -r * 2.0 - 10, w * maxf(hp / max_hp, 0.0), 3), Color("c9a24a"))

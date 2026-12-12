@@ -2,7 +2,8 @@ class_name NightDirector
 extends Node2D
 ## Runs the nights: dusk (waiting for you to start), then 3 waves of the drowned,
 ## then dusk again with the next night. The enemies are this node's children, so
-## they are drawn under the fog. Sits at the isle map's origin.
+## they are drawn under the fog. Sits at the isle map's origin and sorts its
+## children by depth (y), so the cabin block placed in it hides the drowned behind it.
 ##
 ## Doc: night n has 3 waves, 6 + 3n enemies in total, enemy HP x (1 + 0.12n).
 
@@ -36,6 +37,7 @@ func setup(p_lanes: LanePaths, p_fog: FogGrid, p_cabin: CabinLives, seed_value: 
 	lanes = p_lanes
 	fog = p_fog
 	cabin = p_cabin
+	y_sort_enabled = true
 	if seed_value >= 0:
 		rng.seed = seed_value
 	else:
@@ -149,7 +151,7 @@ func spawn(kind: int, at: Vector2i = Vector2i(-1, -1)) -> Enemy:
 func zap(at_tiles: Vector2, radius: float, damage: float) -> int:
 	var n := 0
 	for e in enemies():
-		if e.position.distance_to(at_tiles * IsleMap.TILE_PX) <= radius * IsleMap.TILE_PX:
+		if e.gpos.distance_to(at_tiles) <= radius:
 			e.hit(damage)
 			n += 1
 	return n
