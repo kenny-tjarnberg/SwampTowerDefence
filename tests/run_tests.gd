@@ -42,6 +42,9 @@ func _process(_delta: float) -> bool:
 	if _frames < 30:
 		return false
 	_check(_scene.fog.total() > 0.0, "main scene: demo fog is on the map")
+	_check(Enemy.facing_for(Vector2(1, 0)) == Enemy.Facing.SE and Enemy.facing_for(Vector2(0, 1)) == Enemy.Facing.SW
+			and Enemy.facing_for(Vector2(-1, 0)) == Enemy.Facing.NW and Enemy.facing_for(Vector2(0, -1)) == Enemy.Facing.NE,
+			"sailor: faces the way it walks on screen")
 	_check(_scene.overlay.material != null, "main scene: fog overlay has its shader")
 	# zoom keeps the spot under the mouse still, and stays within its limits
 	var sp := Vector2(900, 200)

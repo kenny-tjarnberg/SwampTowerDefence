@@ -24,6 +24,15 @@ var _prev_tile := Vector2i(-1, -1)
 var _step_time := 0.0
 var _flash := 0.0
 var _bob := 0.0
+## Sprite sheets (art/CREDITS.md): 8 frames x 4 facings of 224 px, feet at y 216.
+const SAILOR_SHEET := preload("res://art/enemies/bloated_sailor.png")
+const FRAME := 224.0
+const FEET_Y := 216.0
+const SAILOR_SCALE := 0.212   # 42 px tall, beside Charlie's 40
+const WALK_FPS := 8.0
+enum Facing { SE, SW, NW, NE }   # the sheet's rows, in order
+var facing := Facing.SE
+var _anim := 0.0
 var done := false
 ## Where it is on the grid, in tiles (the middle of a tile is x + 0.5).
 var gpos := Vector2.ZERO
@@ -44,6 +53,8 @@ func setup(p_kind: int, spawn: Vector2i, p_lanes: LanePaths, p_fog: FogGrid,
 	gpos = _centre(spawn)
 	_place()
 	_bob = rng.randf() * TAU
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	_anim = rng.randf() * 8.0
 	_choose_next()
 
 
@@ -74,6 +85,9 @@ func advance(delta: float) -> void:
 	var move := current_speed() * delta
 	var target := _centre(next_tile)
 	var to := target - gpos
+	if to.length() > 0.001:
+		facing = facing_for(to)
+		_anim += delta * WALK_FPS * current_speed() / stats.speed
 	if to.length() <= move:
 		gpos = target
 		_arrive(next_tile)
@@ -119,6 +133,14 @@ func _choose_next() -> void:
 	next_tile = path[1] if path.size() > 1 else tile
 
 
+## Which of the sheet's 4 diagonal facings fits a move along `grid_dir`, as seen on screen.
+static func facing_for(grid_dir: Vector2) -> int:
+	var s := Iso.to_screen(grid_dir)
+	if s.y >= 0.0:
+		return Facing.SE if s.x >= 0.0 else Facing.SW
+	return Facing.NE if s.x >= 0.0 else Facing.NW
+
+
 func hit(damage: float) -> void:
 	if done:
 		return
@@ -142,11 +164,13 @@ func _draw() -> void:
 	draw_set_transform(Vector2(0, -r * 0.9), 0.0, Vector2.ONE)
 	match kind:
 		EnemyTypes.Kind.BLOATED_SAILOR:
-			draw_circle(Vector2(0, bob), r, col)
-			draw_circle(Vector2(0, bob + r * 0.3), r * 0.6, col.darkened(0.25))
-			draw_rect(Rect2(-r * 0.5, bob - r * 0.9, r, r * 0.35), Color("3b4a52"))  # sailor's cap
-			draw_circle(Vector2(-r * 0.35, bob - r * 0.3), 2.0, Color("e3e8c0"))
-			draw_circle(Vector2(r * 0.35, bob - r * 0.3), 2.0, Color("e3e8c0"))
+			# the art stands on the shadow by itself, so undo the body lift
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+			var size := Vector2(FRAME, FRAME) * SAILOR_SCALE
+			var dest := Rect2(Vector2(-FRAME / 2.0, -FEET_Y) * SAILOR_SCALE, size)
+			var src := Rect2(Vector2(posmod(int(_anim), 8), facing) * FRAME, Vector2(FRAME, FRAME))
+			var tint := Color(1.6, 1.5, 1.3) if _flash > 0.0 else IsleMap.NIGHT  # daylight art, dimmed like the isle
+			draw_texture_rect_region(SAILOR_SHEET, dest, src, tint)
 		EnemyTypes.Kind.BONE_CRAB:
 			for i in 3:
 				var y := -r * 0.4 + i * r * 0.4
@@ -158,5 +182,6 @@ func _draw() -> void:
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	if hp < max_hp:
 		var w := r * 2.0
-		draw_rect(Rect2(-r, -r * 2.0 - 10, w, 3), Color(0, 0, 0, 0.6))
-		draw_rect(Rect2(-r, -r * 2.0 - 10, w * maxf(hp / max_hp, 0.0), 3), Color("c9a24a"))
+		var top := -48.0 if kind == EnemyTypes.Kind.BLOATED_SAILOR else -r * 2.0 - 10
+		draw_rect(Rect2(-r, top, w, 3), Color(0, 0, 0, 0.6))
+		draw_rect(Rect2(-r, top, w * maxf(hp / max_hp, 0.0), 3), Color("c9a24a"))
