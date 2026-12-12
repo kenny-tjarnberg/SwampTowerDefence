@@ -68,6 +68,7 @@ func _ready() -> void:
 	overlay.position = MAP_ORIGIN
 	add_child(overlay)
 	overlay.setup(fog, isle.bounds_px())
+	overlay.modulate = Color(0.78, 0.84, 0.84)  # night fog, not daylight white
 
 	debug_layer = Node2D.new()
 	debug_layer.position = MAP_ORIGIN
@@ -75,7 +76,7 @@ func _ready() -> void:
 	add_child(debug_layer)
 
 	title = _make_label(Vector2(24, 14), 24)
-	title.text = "What the Bog Takes  ·  2.5D view, lanes and enemies"
+	title.text = "What the Bog Takes  ·  lanes and enemies"
 	banner = _make_label(Vector2(24, 46), 16)
 	banner.add_theme_color_override("font_color", Color("e0c48a"))
 	hud = _make_label(Vector2(MAP_ORIGIN.x + isle.bounds_px().end.x + 24, 72), 15)

@@ -116,21 +116,67 @@ func bounds_px() -> Rect2:
 	return Rect2(left, 0.0, right - left, bottom)
 
 
-const BANK_COLORS := {
-	Tile.MUD: Color("261f14"), Tile.REEDS: Color("22281a"), Tile.DRY: Color("2f2a1b"),
-	Tile.BEACH: Color("4a4230"), Tile.CABIN: Color("2f2a1b"), Tile.DOCK: Color("2a2017"),
+# --- art from the main game (art/CREDITS.md) ---
+## The ground with its earth banks: one row per ground look (6 x 6 looks that join up
+## seamlessly), one column per mask of sides facing water. Cells 64 x 60, the tile's
+## top corner at x 32. Same atlas and layout as SwampGame's world_grid.gd.
+const BANKS := preload("res://art/tiles/banks.png")
+const BANK_CELL := Vector2(64, 60)
+const GROUND_P := 6
+const WATER := preload("res://art/tiles/water_surface.png")
+const DOCK := preload("res://art/tiles/dock.png")
+const DOCK_CELL := Vector2(128, 88)   # 2x art, drawn at half size
+const REEDS := preload("res://art/props/reeds.png")
+const CATTAILS := preload("res://art/props/cattails.png")
+const MUD := preload("res://art/props/bog_mud_puddles.png")
+const TUFT := preload("res://art/props/grass_tuft.png")
+## Ground tints by tile kind, over the main game's mossy ground.
+const GROUND_TINT := {
+	Tile.MUD: Color(0.62, 0.52, 0.42), Tile.REEDS: Color(0.85, 0.95, 0.8),
+	Tile.DRY: Color(1, 1, 1), Tile.BEACH: Color(1.0, 0.86, 0.6), Tile.CABIN: Color(1, 1, 1),
 }
+## Night falls over the whole isle (the main game's art is painted in daylight).
+const NIGHT := Color(0.58, 0.64, 0.68)
+
+
+var _plants: Node2D
+
+
+func _ready() -> void:
+	texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+	modulate = NIGHT
+	# 2x art shown smaller is drawn smooth, on its own layer above the ground
+	_plants = Node2D.new()
+	_plants.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	_plants.draw.connect(_draw_plants)
+	add_child(_plants)
+
+
+## Which sides of a land tile face water (or the dock), as the banks atlas numbers them:
+## 1 = up-right (y-1), 2 = down-right (x+1), 4 = down-left (y+1), 8 = up-left (x-1).
+func shore_mask(c: Vector2i) -> int:
+	var m := 0
+	var sides := [[Vector2i(0, -1), 1], [Vector2i(1, 0), 2], [Vector2i(0, 1), 4], [Vector2i(-1, 0), 8]]
+	for s in sides:
+		var n: Vector2i = c + s[0]
+		if is_water(n) or tile_at(n) == Tile.DOCK:
+			m |= s[1]
+	return m
 
 
 func _draw() -> void:
-	# water first, a step below the land
+	# water first, a step below the land, the main game's water picture laid by screen position
+	var wsize := Vector2(WATER.get_size())
 	for y in HEIGHT:
 		for x in WIDTH:
 			var c := Vector2i(x, y)
-			if is_water(c):
-				var t := tile_at(c)
-				draw_colored_polygon(Iso.diamond(c, Iso.WATER_DROP), TILE_COLORS[t])
-				_draw_tile_detail(t, c)
+			if is_water(c) or tile_at(c) == Tile.DOCK:
+				var d := Iso.diamond(c, Iso.WATER_DROP)
+				var uv := PackedVector2Array()
+				for p in d:
+					uv.append(p / wsize)
+				var shade := Color(0.85, 0.95, 0.95) if tile_at(c) == Tile.CHANNEL else Color(0.7, 0.75, 0.78)
+				draw_colored_polygon(d, shade, uv, WATER)
 	# then land, back to front, each with its earth bank where it meets water
 	for s in WIDTH + HEIGHT - 1:
 		for x in WIDTH:
@@ -141,47 +187,43 @@ func _draw() -> void:
 			if is_water(c):
 				continue
 			var t := tile_at(c)
-			var d := Iso.diamond(c)
-			var bank: Color = BANK_COLORS.get(t, Color("2f2a1b"))
-			var drop := Vector2(0, Iso.WATER_DROP)
-			if is_water(c + Vector2i(1, 0)):   # bank on the lower-right edge
-				draw_colored_polygon(PackedVector2Array([d[1], d[2], d[2] + drop, d[1] + drop]), bank.darkened(0.25))
-			if is_water(c + Vector2i(0, 1)):   # bank on the lower-left edge
-				draw_colored_polygon(PackedVector2Array([d[3], d[2], d[2] + drop, d[3] + drop]), bank)
-			var top: Color = TILE_COLORS[Tile.DRY] if t == Tile.CABIN else TILE_COLORS[t]
-			draw_colored_polygon(d, top)
-			draw_polyline(PackedVector2Array([d[3], d[0], d[1]]), top.lightened(0.08), 1.0)
-			_draw_tile_detail(t, c)
+			var top := Iso.to_screen(Vector2(c)) - Vector2(32, 0)
+			if t == Tile.DOCK:
+				draw_texture_rect_region(DOCK, Rect2(top, DOCK_CELL / 2.0), Rect2(Vector2.ZERO, DOCK_CELL))
+				continue
+			var row := posmod(x, GROUND_P) * GROUND_P + posmod(y, GROUND_P)
+			var region := Rect2(Vector2(shore_mask(c), row) * BANK_CELL, BANK_CELL)
+			draw_texture_rect_region(BANKS, Rect2(top, BANK_CELL), region, GROUND_TINT.get(t, Color.WHITE))
+
+
+func _draw_plants() -> void:
+	for s in WIDTH + HEIGHT - 1:
+		for x in WIDTH:
+			var y := s - x
+			if y >= 0 and y < HEIGHT:
+				_draw_tile_detail(tile_at(Vector2i(x, y)), Vector2i(x, y))
 
 
 ## A point inside tile c, u and v from 0 to 1 across it, on screen.
-func _at(c: Vector2i, u: float, v: float, drop: float = 0.0) -> Vector2:
-	return Iso.to_screen(Vector2(c) + Vector2(u, v)) + Vector2(0, drop)
+func _at(c: Vector2i, u: float, v: float) -> Vector2:
+	return Iso.to_screen(Vector2(c) + Vector2(u, v))
 
 
-## A few chunky marks per tile so the placeholder ground reads at a glance.
+## Draws a 2x art prop standing with its bottom middle at `foot`, at `scale`.
+func _prop(tex: Texture2D, foot: Vector2, scale: float) -> void:
+	var size := Vector2(tex.get_size()) * scale
+	_plants.draw_texture_rect(tex, Rect2((foot - Vector2(size.x / 2.0, size.y)).round(), size), false)
+
+
+## What grows on a tile: reeds and cattails, mud puddles, the odd tuft.
 func _draw_tile_detail(t: int, c: Vector2i) -> void:
+	var h := absi(hash(c))
 	match t:
-		Tile.DEEP_WATER, Tile.CHANNEL:
-			var col := Color(1, 1, 1, 0.05 if t == Tile.DEEP_WATER else 0.09)
-			var dr := Iso.WATER_DROP
-			draw_line(_at(c, 0.2, 0.3, dr), _at(c, 0.45, 0.3, dr), col, 2.0)
-			draw_line(_at(c, 0.55, 0.7, dr), _at(c, 0.8, 0.7, dr), col, 2.0)
 		Tile.REEDS:
-			var col := Color("4d6133")
-			for i in 5:
-				var base := _at(c, 0.2 + 0.15 * i, 0.75 - 0.12 * i)
-				draw_line(base, base + Vector2(0, -12 - (i % 2) * 5), col, 2.0)
+			_prop(REEDS if h % 2 == 0 else CATTAILS, _at(c, 0.55, 0.55), 0.45)
 		Tile.MUD:
-			draw_colored_polygon(Iso.ellipse(Vector2(c) + Vector2(0.35, 0.4), 0.15, 10), Color("2e2819"))
-			draw_colored_polygon(Iso.ellipse(Vector2(c) + Vector2(0.7, 0.7), 0.1, 10), Color("2e2819"))
-		Tile.BEACH:
-			draw_rect(Rect2(_at(c, 0.3, 0.3), Vector2(3, 2)), Color("857a58"))
-			draw_rect(Rect2(_at(c, 0.7, 0.6), Vector2(3, 2)), Color("857a58"))
-		Tile.DOCK:
-			for i in 4:
-				var v := 0.125 + i * 0.25
-				draw_line(_at(c, 0.0, v), _at(c, 1.0, v), Color("3b2d1f"), 1.5)
-			# posts down into the water
-			for p in [_at(c, 0.0, 1.0), _at(c, 1.0, 1.0)]:
-				draw_line(p, p + Vector2(0, Iso.WATER_DROP), Color("2a2017"), 3.0)
+			if h % 3 == 0:
+				_prop(MUD, _at(c, 0.6, 0.6) + Vector2(0, 8), 0.25)
+		Tile.DRY:
+			if h % 5 == 0:
+				_prop(TUFT, _at(c, 0.4 + (h % 7) * 0.05, 0.5), 0.4)
