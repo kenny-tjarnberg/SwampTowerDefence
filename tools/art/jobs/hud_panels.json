@@ -1,0 +1,11 @@
+{
+  "name": "hud/hud_panels",
+  "aspect": "16:9",
+  "style": "none",
+  "ref_max": 1376,
+  "refs": [
+    "art/source/ref_scrap_raft.png",
+    "art/source/hud/guide_panels.png"
+  ],
+  "prompt": "The FIRST reference image is ONLY a style guide (a pixel-art log raft): do NOT draw the raft. Match its crisp chunky hand-placed pixels, bold dark brown-black outlines, light from the upper left. This is game UI for a grim, gloomy swamp tower defence game: dark wet weathered wood, dark iron fittings and rivets, a little green moss, warm lantern-gold highlights. Flat front-on view (NOT isometric) for all UI pieces. The SECOND reference image is a grey layout guide: REPAINT it. Every grey shape becomes exactly one UI piece filling exactly that shape and position, nothing outside it. Everything else stays perfectly flat solid magenta (#FF00FF). NO text, NO letters, NO numbers anywhere. Each grey rectangle becomes a UI PANEL FRAME: a sturdy frame of dark wet wooden planks with dark iron corner brackets and a few rivets, a little moss on the top edge. The darker inner rectangle is the panel's inside: paint it as a PLAIN, EVEN, very dark smooth wood-brown surface with no details, no grain lines, no decoration, so it can be stretched. Keep all decoration in the border."
+}

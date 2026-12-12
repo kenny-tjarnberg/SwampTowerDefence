@@ -77,3 +77,11 @@ Size rule from the owner (2026-12-12): towers must read clearly smaller than the
 about Charlie's height or a bit taller. The Lantern Post sizes above are too big; the
 game rescales them. Owner's rule: no graphics drawn in
 code, so the pulse is this art, only scaled, faded and swapped.
+
+## HUD (art/hud/)
+
+- 39 pieces named and sized exactly as listed in docs/hud_art.md on main; they drop into art/hud/ by file name.
+- Drawn by Gemini in 5 calls (panels, buttons, pressed buttons, icons, moon pips) over grey layout guides from tools/art/make_hud_guides.py; sources in art/source/hud/.
+- Cut by tools/art/make_hud.py: magenta keyed, each piece is the blob nearest its guide box, shrunk to its on-screen size (no rescale needed in Godot, use NEAREST or linear as for the rest of the UI).
+- Panels and bars are 9-slice: use the corner sizes from docs/hud_art.md.
+- `_hover` = the normal art brightened, `_disabled` = darkened and greyed (made in code from the Gemini art, nothing drawn).
