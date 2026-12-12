@@ -1,21 +1,18 @@
-"""Build the Bone Crab's scuttle sheet from one Gemini sheet.
+"""Build the Bone Crab's scuttle sheet from its Gemini sheets.
 
-Input (one flash call, see art/ART_LOG.md, job tools/art/jobs/bone_crab.json):
-  art/source/bone_crab.png  front view (faces down-right) and back view (faces up-left)
+Inputs (see art/ART_LOG.md; jobs in tools/art/jobs/):
+  art/source/bone_crab.png  front view (faces down-right) and back view (faces up-left), at rest
+  art/source/bone_crab_l_lift.png, _l_spread, _r_lift, _r_spread  four edit calls on that sheet:
+      the legs on one side lifted, then planted wide, for each side. These are the walk.
+  The cycle is CYCLE below; code only cuts, keys, lines the poses up on the skull and mirrors.
 
 Output:
   art/enemies/bone_crab.png  8 columns x 4 rows of FRAME x FRAME frames at Gemini's own pixel
       size (1 art pixel = 1 texel), leg tips on FEET_Y, the skull centred on x = FRAME / 2.
       Rows: 0 walk_se (front), 1 walk_sw (mirrored), 2 walk_nw (back), 3 walk_ne (mirrored).
-      Play at about 14 fps: it scuttles. Show it at DISPLAY_SCALE (printed; about 0.27,
+      Play at about 10 fps. Show it at DISPLAY_SCALE (printed; about 0.27,
       a crab about 30 px wide) with linear filtering and mipmaps.
   --preview DIR  also writes DIR/bone_crab_walk.gif, DIR/bone_crab_sheet.png, DIR/bone_crab_in_game.png
-
-How (no extra Gemini calls): snap to Gemini's pixel grid and key the magenta (shared with
-make_bloated_sailor.py). The skull (the yellow shell) is the body; every other pixel is leg or
-claw. Left and right legs take turns: one side lifts and reaches forward while the other
-pushes back, each pixel moved in proportion to its distance from the body so the joints
-stay attached. The body bobs and rocks a little. No rotation, so the pixels stay hard.
 
 Usage (from the project root): python tools/art/make_bone_crab.py [--preview preview]
 """
@@ -97,56 +94,6 @@ def components(mask):
         yield np.array(ys), np.array(xs)
 
 
-class Crab:
-    def __init__(self, img, forward):
-        self.img = np.zeros((img.shape[0] + 2 * PAD, img.shape[1] + 2 * PAD, 4), np.uint8)
-        self.img[PAD:-PAD, PAD:-PAD] = img
-        self.h, self.w = self.img.shape[:2]
-        self.body = skull_mask(self.img)
-        ys, xs = np.nonzero(self.body)
-        self.cx, self.cy = xs.mean(), ys.mean()
-        self.forward = np.array(forward, float) / np.hypot(*forward)
-        legs = (self.img[..., 3] > 0) & ~self.body
-        # each leg (a connected piece once the skull is taken out) moves as one, on the
-        # side its middle is on, so a claw that crosses the middle never tears
-        self.side = np.zeros_like(legs)
-        for comp in components(legs):
-            cys, cxs = comp
-            self.side[cys, cxs] = cxs.mean() >= self.cx
-        yy, xx = np.mgrid[0:self.h, 0:self.w]
-        d = np.hypot(xx - self.cx, (yy - self.cy) * 1.4)
-        r0 = np.hypot(xs - self.cx, (ys - self.cy) * 1.4).max() * 0.6
-        self.t = np.clip((d - r0) / max(d[legs].max() - r0, 1), 0, 1)
-        self.legs = legs
-        self.bottom = np.nonzero((self.img[..., 3] > 0).any(1))[0].max()
-
-    def frame(self, i):
-        ph = 2 * np.pi * i / COLS
-        out = np.zeros_like(self.img)
-        yy, xx = np.mgrid[0:self.h, 0:self.w]
-        for side, phase in ((False, 0.0), (True, np.pi)):
-            reach = REACH * np.cos(ph + phase)
-            lift = LIFT * max(0.0, np.sin(ph + phase))
-            ox = reach * self.forward[0]
-            oy = reach * self.forward[1] - lift
-            # inverse map: output q shows source q - offset * t(source); t is smooth,
-            # so t at q is a good enough stand-in
-            t = self.t
-            sx = np.rint(xx - ox * t).astype(int)
-            sy = np.rint(yy - oy * t).astype(int)
-            ok = (sx >= 0) & (sx < self.w) & (sy >= 0) & (sy < self.h)
-            sx, sy = np.clip(sx, 0, self.w - 1), np.clip(sy, 0, self.h - 1)
-            take = ok & self.legs[sy, sx] & (self.side[sy, sx] == side)
-            out[take] = self.img[sy[take], sx[take]]
-        bob = int(round(BOB * (0.5 - 0.5 * np.cos(2 * ph))))
-        body = np.zeros_like(self.img)
-        body[self.body] = self.img[self.body]
-        body = np.roll(body, -bob, axis=0)
-        m = body[..., 3] > 0
-        out[m] = body[m]
-        return out
-
-
 def place(img, cx, bottom):
     cell = np.zeros((FRAME, FRAME, 4), np.uint8)
     top = FEET_Y - bottom
@@ -162,19 +109,71 @@ def place(img, cx, bottom):
     return cell
 
 
-def main():
-    rgb = np.array(Image.open(SRC).convert("RGB"))
+POSES = ["bone_crab.png", "bone_crab_l_lift.png", "bone_crab_l_spread.png",
+         "bone_crab_r_lift.png", "bone_crab_r_spread.png",
+         "bone_crab_step_a.png", "bone_crab_step_b.png"]
+# 8 frames per facing, by pose index.
+# Front: only the edit-call poses (small leg moves): one side lifts, plants wide (held),
+# rests; then the other side.
+# Back: the two poses traced over grey leg guides (make_crab_guides.py), big clear steps:
+# left legs up, rest, right legs up, rest. (The back r_lift pose grew an extra claw: unused.)
+CYCLES = {"walk_se": [1, 2, 2, 0, 3, 4, 4, 0], "walk_nw": [5, 5, 0, 0, 6, 6, 0, 0]}
+
+
+def main_body(img):
+    """Keep the crab: the biggest blob and anything inside its box (drops stray labels)."""
+    comps = list(components(img[..., 3] > 0))
+    big = max(comps, key=lambda c: len(c[0]))
+    y0, y1, x0, x1 = big[0].min(), big[0].max(), big[1].min(), big[1].max()
+    out = np.zeros_like(img)
+    for ys, xs in comps:
+        if ys.min() >= y0 - 4 and ys.max() <= y1 + 4 and xs.min() >= x0 - 4 and xs.max() <= x1 + 4:
+            out[ys, xs] = img[ys, xs]
+    return out
+
+
+def views(path):
+    rgb = np.array(Image.open(path).convert("RGB"))
     snapped, pitch, _ = snap(rgb)
     split = int(round(SPLIT_X / pitch))
-    front = trim(drop_specks(trim(to_rgba(snapped[:, :split]))))
-    back = trim(drop_specks(trim(to_rgba(snapped[:, split:]))))
-    width = max(front.shape[1], back.shape[1])
-    print(f"pixel pitch {pitch:.3f}; front {front.shape[1]}x{front.shape[0]}, back "
-          f"{back.shape[1]}x{back.shape[0]} art px; DISPLAY_SCALE = {GAME_W / width:.3f}")
-    cells = {}
-    for name, img, fwd in (("walk_se", front, (2, 1)), ("walk_nw", back, (-2, -1))):
-        c = Crab(img, fwd)
-        cells[name] = [place(c.frame(i), c.cx, c.bottom) for i in range(COLS)]
+    front = main_body(to_rgba(snapped[:, :split]))
+    back = main_body(to_rgba(snapped[:, split:]))
+    return front, back, pitch
+
+
+def align(base, img, search=10):
+    """Shift img so its skull sits on base's skull (edit calls drift a few px)."""
+    H = max(base.shape[0], img.shape[0]); W = max(base.shape[1], img.shape[1])
+    pad = lambda a: np.pad(a, ((0, H - a.shape[0]), (0, W - a.shape[1]), (0, 0)))
+    base, img = pad(base), pad(img)
+    m0, m1 = skull_mask(base), skull_mask(img)
+    best, shift = -1, (0, 0)
+    for dy in range(-search, search + 1):
+        for dx in range(-search, search + 1):
+            sc = (np.roll(np.roll(m1, dy, 0), dx, 1) & m0).sum()
+            if sc > best:
+                best, shift = sc, (dy, dx)
+    return base, np.roll(np.roll(img, shift[0], 0), shift[1], 1), shift
+
+
+def main():
+    sets = [views(SRC.parent / n) for n in POSES]
+    print("pitches", [round(p, 2) for _, _, p in sets])
+    cells, width = {}, 0
+    for k, name in ((0, "walk_se"), (1, "walk_nw")):
+        base = np.pad(sets[0][k], ((PAD, PAD), (PAD, PAD), (0, 0)))
+        poses = [base]
+        for st in sets[1:]:
+            b, moved, shift = align(base, np.pad(st[k], ((PAD, PAD), (PAD, PAD), (0, 0))))
+            print(f"  {name}: pose aligned by {shift}")
+            poses.append(moved[:base.shape[0], :base.shape[1]])
+        a = base[..., 3] > 0
+        xs = np.nonzero(a.any(0))[0]
+        width = max(width, xs.max() - xs.min() + 1)
+        bottom = np.nonzero(a.any(1))[0].max()
+        cx = np.nonzero(skull_mask(base))[1].mean()
+        cells[name] = [place(poses[i], cx, bottom) for i in CYCLES[name]]
+    print(f"DISPLAY_SCALE = {GAME_W / width:.3f}")
     cells["walk_sw"] = [c[:, ::-1].copy() for c in cells["walk_se"]]
     cells["walk_ne"] = [c[:, ::-1].copy() for c in cells["walk_nw"]]
     sheet = np.zeros((FRAME * len(ROWS), FRAME * COLS, 4), np.uint8)

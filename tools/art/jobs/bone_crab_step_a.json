@@ -1,0 +1,11 @@
+{
+  "name": "bone_crab_step_a",
+  "aspect": "16:9",
+  "style": "none",
+  "ref_max": 1376,
+  "refs": [
+    "art/source/bone_crab.png",
+    "art/source/guide_bone_crab_step_a.png"
+  ],
+  "prompt": "Pixel-art game sprite sheet. The FIRST reference image shows two views of the Bone Crab (a crab wearing a cracked old skull as its shell, with pale bone legs and claws): copy its exact look, pixel size, colours and outlines. The SECOND reference image is a pose guide: REPAINT it. The two skull shells in it stay exactly as they are. Every grey shape becomes part of the crab, keeping the grey shape's exact position, length and angle: each grey line becomes one jointed, spiky, pale bone-white walking leg with a sharp dark tip (the round grey dots are the knee joints), and each grey blob on a thick grey arm becomes a jagged bone claw, the same claws as in the first image. This is one frame of a walking animation: the legs on the left-hand side of the picture are lifted mid-step while the right-hand legs stand planted wide. Same two crabs, same places, same size as the guide, on a perfectly flat solid magenta (#FF00FF) background. No extra legs or claws beyond the grey shapes, no grey left over, no text, no ground, no shadow."
+}
