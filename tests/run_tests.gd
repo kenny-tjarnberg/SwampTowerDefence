@@ -24,6 +24,7 @@ func _initialize() -> void:
 	_test_paths()
 	_test_fog_cost()
 	_test_bridges_land()
+	_test_tide_loop()
 	_test_enemy_speeds()
 	_test_cabin_lives()
 	_test_night_plan()
@@ -288,6 +289,33 @@ func _run(director: NightDirector, seconds: float, each: Callable = Callable()) 
 		if each.is_valid():
 			each.call()
 		t += 0.05
+
+
+func _test_tide_loop() -> void:
+	# Keeper's Marks: 1 a night survived, +3 for holding the whole Tide
+	_check(Lore.pay(3, false).marks == 3 and Lore.pay(10, true).marks == 13, "a Tide pays 1 Mark a night, +3 for holding it")
+	var lore := Lore.new()
+	lore.marks = 3
+	_check(lore.buy("spare_planks") and lore.marks == 1, "learning a Lore step costs its Marks")
+	_check(not lore.buy("spare_planks") and not lore.buy("long_post"), "no step twice, none without the Marks")
+	Mods.reset()
+	lore.apply_bought()
+	_check(Mods.start_planks == 4, "a learned step changes the next Tide")
+	# relics: three different ones, none already owned, each changing the Tide
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	var offer := Relics.offer(rng, ["cracked_lens"])
+	_check(offer.size() == 3 and offer[0] != offer[1] and offer[1] != offer[2] and offer[0] != offer[2]
+			and not offer.has("cracked_lens"), "dawn offers 3 different relics you don't have")
+	var w := _world()
+	Mods.reset()
+	Relics.apply("cracked_lens")
+	_check(is_equal_approx(Mods.post_reach, 1.2), "the Cracked Lens adds 20% reach")
+	Relics.apply("mud_pump")
+	var crab := (w.director as NightDirector).spawn(EnemyTypes.Kind.BONE_CRAB, Vector2i(12, 9))
+	_check(is_equal_approx(crab.current_speed(), 1.3 * 0.9), "the Mud Pump slows the drowned 10%")
+	Mods.reset()
+	_free_world(w)
 
 
 func _test_bridges_land() -> void:

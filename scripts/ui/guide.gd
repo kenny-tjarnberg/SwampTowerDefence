@@ -29,7 +29,9 @@ static func fog_line(level: int) -> String:
 static func panel_text() -> String:
 	var lines: Array[String] = [
 		"[b]How a night goes[/b]",
-		"The drowned walk out of the water and along the lanes to the cabin. Each one that reaches it puts out a window. When the last light goes out, the night is lost.",
+		"The drowned walk out of the water and along the lanes to the cabin. Each one that reaches it puts out a window. When the last light goes out, the Tide is lost.",
+		"A Tide is %d nights. After each night held you pick 1 of 3 relics for the rest of the Tide. Win or lose, the Tide pays Keeper's Marks (1 a night survived, +3 for holding it all), and the Keeper's Lore turns them into lasting help for the next Tide." % Lore.TIDE_NIGHTS,
+		"",
 		"",
 		"[b]The fog[/b]  (the Fog guide button shows it under the mouse)",
 		"The fog drifts on the wind (the arrow in the top bar) and gathers back in the dark. Light burns it away: the cabin, every Lantern Post and Charlie's lantern.",

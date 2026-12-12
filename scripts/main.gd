@@ -51,8 +51,9 @@ const DRAG_CLICK_PX := 6.0      # a right press that moves less than this is a c
 var hud: Label
 var banner: Label
 var title: Label
-var lose_screen: CanvasLayer
-var lose_text: Label
+var lose_screen: RunScreens   ## the dawn, end-of-Tide and Lore screens (name kept: it pauses play)
+var lore := Lore.new()
+var relics: Array[String] = []   ## picked this Tide
 var block: CabinBlock
 var stock := Stock.new()
 var builder: TowerBuilder
@@ -184,7 +185,12 @@ func _ready() -> void:
 	panel.set_content_margin_all(10)
 	panel.set_corner_radius_all(4)
 	hud.add_theme_stylebox_override("normal", panel)
-	_build_lose_screen()
+	lose_screen = RunScreens.new(lore)
+	add_child(lose_screen)
+	lose_screen.relic_chosen.connect(_on_relic)
+	lose_screen.new_tide.connect(try_again)
+	lore.load_save()
+	_start_tide_mods()
 
 	_add_keeper_light()
 	reset_demo_fog()
@@ -201,42 +207,6 @@ func _make_label(pos: Vector2, font_size: int) -> Label:
 	l.add_theme_color_override("font_color", Color("c9cdb8"))
 	ui.add_child(l)
 	return l
-
-
-func _build_lose_screen() -> void:
-	lose_screen = CanvasLayer.new()
-	lose_screen.layer = 10
-	lose_screen.visible = false
-	add_child(lose_screen)
-	var dim := ColorRect.new()
-	dim.color = Color(0.02, 0.04, 0.04, 0.82)
-	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
-	lose_screen.add_child(dim)
-	var centre := CenterContainer.new()
-	centre.set_anchors_preset(Control.PRESET_FULL_RECT)
-	lose_screen.add_child(centre)
-	var box := VBoxContainer.new()
-	box.custom_minimum_size = Vector2(520, 0)
-	box.add_theme_constant_override("separation", 18)
-	centre.add_child(box)
-	var head := Label.new()
-	head.text = "The bog takes the isle"
-	head.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	head.add_theme_font_size_override("font_size", 40)
-	head.add_theme_color_override("font_color", Color("d9c7a0"))
-	box.add_child(head)
-	lose_text = Label.new()
-	lose_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	lose_text.add_theme_font_size_override("font_size", 18)
-	lose_text.add_theme_color_override("font_color", Color("a9b09a"))
-	box.add_child(lose_text)
-	var again := Button.new()
-	again.text = "Try again  (Enter)"
-	again.add_theme_font_size_override("font_size", 20)
-	again.custom_minimum_size = Vector2(240, 48)
-	again.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	again.pressed.connect(try_again)
-	box.add_child(again)
 
 
 ## Tonight's starting fog: a thick bank over the western water and the channel,
@@ -265,7 +235,7 @@ func try_again() -> void:
 	director.reset_run()
 	builder.clear()
 	selected = null
-	stock.reset()
+	_start_tide_mods()
 	fog.lights.clear()
 	_add_keeper_light()
 	supplies.clear()
@@ -283,6 +253,10 @@ func _add_keeper_light() -> void:
 
 
 func _on_dawn(night: int) -> void:
+	if night >= Lore.TIDE_NIGHTS:
+		_end_tide(true, night)
+		return
+	_spare_wick()
 	var taken := {}
 	for t in builder.towers:
 		if is_instance_valid(t):
@@ -291,6 +265,7 @@ func _on_dawn(night: int) -> void:
 		taken[c] = true
 	supplies.wash_up(director.rng, taken)
 	_say("Dawn %d: wreckage washed up. Go get it!" % (night + 1))
+	lose_screen.show_dawn(night, Lore.TIDE_NIGHTS, Relics.offer(director.rng, relics), relics)
 
 
 func _on_picked_up(p: Pickup) -> void:
@@ -432,8 +407,7 @@ func _upgrade(alt: bool) -> void:
 
 
 func _on_lost(night: int) -> void:
-	lose_text.text = "The last window went dark on night %d.\nDrowned put down: %d." % [night, director.kills]
-	lose_screen.visible = true
+	_end_tide(false, night)
 
 
 func _process(delta: float) -> void:
@@ -656,12 +630,12 @@ func _draw_debug() -> void:
 func _update_hud() -> void:
 	match director.state:
 		NightDirector.State.DUSK:
-			banner.text = "Night %d  ·  dusk  ·  build, gather, then Start night" % director.night
+			banner.text = "Night %d of %d  ·  dusk  ·  build, gather, then Start night" % [director.night, Lore.TIDE_NIGHTS]
 		NightDirector.State.NIGHT:
-			banner.text = "Night %d  ·  wave %d of %d  ·  %d drowned on the isle" % [
-					director.night, director.wave, NightDirector.WAVES_PER_NIGHT, director.enemies().size()]
+			banner.text = "Night %d of %d  ·  wave %d of %d  ·  %d drowned on the isle" % [
+					director.night, Lore.TIDE_NIGHTS, director.wave, NightDirector.WAVES_PER_NIGHT, director.enemies().size()]
 		NightDirector.State.LOST:
-			banner.text = "Night %d  ·  the Keeper's Light is out" % director.night
+			banner.text = "Night %d  ·  the Tide is over" % director.night
 	var counts := fog.level_counts()
 	var mt := _mouse_tiles()
 	var under := ""
@@ -674,6 +648,9 @@ func _update_hud() -> void:
 		"Windows lit  %d / %d" % [cabin.lit_count(), cabin.window_tiles.size()],
 		"Drowned put down  %d   reached the cabin  %d" % [director.kills, director.escaped],
 	]
+	if not relics.is_empty():
+		lines.append("Relics: " + ", ".join(relics.map(func(id: String) -> String: return Relics.LIST[id].name)))
+	lines.append("Keeper's Marks  %d" % lore.marks)
 	if show_numbers:  # the testing numbers (F3)
 		lines.append("WIND  %s  strength %d     Sim %s x%d" % [FogGrid.WIND_NAMES[fog.wind_index], fog.wind_strength,
 				"PAUSED" if paused else "running", int(speed)])
@@ -731,6 +708,12 @@ func _read_cmdline() -> void:
 			cam.position = MAP_ORIGIN + isle.grid_to_local(Vector2(float(p[0]), float(p[1])))
 		elif a == "--washup":  # dawn wreckage on the shores, for previews
 			_on_dawn(0)
+		elif a == "--dawn":  # previews of the run screens (nothing is saved)
+			(func() -> void: lose_screen.show_dawn(2, Lore.TIDE_NIGHTS, Relics.offer(director.rng, []), ["cracked_lens"])).call_deferred()
+		elif a == "--tide-end":
+			(func() -> void: lose_screen.show_end(false, 4, 31, Lore.pay(3, false))).call_deferred()
+		elif a == "--lore":
+			lose_screen.show_lore.call_deferred()
 		elif a == "--guide":
 			_show_guide.call_deferred(true)
 		elif a == "--pick":  # pick the first tower, for previews
@@ -868,6 +851,8 @@ func _walkers() -> Array:
 
 
 func _start_or_retry() -> void:
+	if lose_screen.showing_dawn():
+		return  # pick a relic first
 	if director.state == NightDirector.State.LOST:
 		try_again()
 	elif director.state == NightDirector.State.DUSK:
@@ -1014,3 +999,47 @@ func _charlie_hits() -> void:
 		_say("A drowned shoved Charlie!" + ("  He dropped %s." % ", ".join(spilled) if spilled else "")
 				+ "  His lantern gutters.")
 		return
+
+
+# --- the Tide: 10 nights, relics at dawn, Keeper's Marks and the Lore at the end ---
+
+## A fresh Tide's modifiers: the Lore steps learned so far, no relics yet.
+func _start_tide_mods() -> void:
+	Mods.reset()
+	lore.apply_bought()
+	relics.clear()
+	stock.reset()
+	stock.have.planks += Mods.start_planks
+
+
+func _on_relic(id: String) -> void:
+	relics.append(id)
+	Relics.apply(id, director.night)
+	# what changes at once: Charlie's lantern and the cabin's light
+	if charlie and charlie.light_index >= 0:
+		fog.lights[charlie.light_index]["radius"] = Charlie.LANTERN_RADIUS * Mods.charlie_lantern
+	if keeper_light_on:
+		fog.lights[_keeper_light_index]["rate"] = KEEPER_LIGHT_RATE * Mods.keeper_light
+	_say("%s: %s" % [Relics.LIST[id].name, Relics.LIST[id].text])
+
+
+## Spare Wicks (Lore): each dawn, relight one dark window for 2 Glow Dust.
+func _spare_wick() -> void:
+	if not Mods.spare_wicks or cabin.lit_count() == cabin.lit.size():
+		return
+	if not stock.pay({"glow_dust": 2}):
+		return
+	cabin.lit[cabin.lit.find(false)] = true
+	block.update_lights()
+
+
+func _end_tide(won: bool, night: int) -> void:
+	var survived := night if won else night - 1
+	var pay := Lore.pay(survived, won)
+	lore.marks += pay.marks
+	lore.tides += 1
+	lore.best_night = maxi(lore.best_night, night)
+	lore.save()
+	lose_screen.show_end(won, night, director.kills, pay)
+	if won:
+		director.state = NightDirector.State.LOST  # the Tide is over either way: Enter starts a new one
