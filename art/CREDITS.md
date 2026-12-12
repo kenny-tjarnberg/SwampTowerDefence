@@ -42,14 +42,38 @@ drowned (their skin is grey-green) so the key never eats them.
 | File | Made by |
 |---|---|
 | towers/lantern_post_1, _2, _3, _lens, _burner.png | One Gemini Flash call (`tools/art/jobs/lantern_post.json`, sheet `source/lantern_post.png`; refs: the raft and the main game's folk lantern pole, `source/ref_folk_lantern_pole.png`), cut by `tools/art/make_lantern_post.py` |
-| fx/lantern_pulse.png | Gemini Flash (`tools/art/jobs/lantern_pulse.json`, sheet `source/lantern_pulse.png`), traced over a grey 2:1 layout guide (`source/guide_lantern_pulse.png`); the first try drew the rings standing up |
+| fx/lantern_pulse.png | Gemini Flash (`tools/art/jobs/lantern_pulse_2.json`, sheet `source/lantern_pulse_2.png`), traced over a grey 2:1 layout guide (`source/guide_lantern_pulse_2.png`). Replaces the first pulse (`source/lantern_pulse.png`, too small: its thin rings broke up when scaled) |
+| fx/range_ring.png | Gemini Flash (`tools/art/jobs/range_ring.json`), traced over `source/guide_range_ring.png` |
+| towers/fog_bellows.png | Gemini Flash idle (`jobs/fog_bellows.json`), then two edit calls for the puff (`fog_bellows_half`, `fog_bellows_shut`) |
+| towers/spike_barricade.png | Gemini Flash (`jobs/spike_barricade.json`), then an edit call for the damaged look (`spike_barricade_damaged`) |
+| fx/fog_blast.png | Gemini Flash (`jobs/fog_blast.json`) |
+
+Milestone 3 art is cut by `tools/art/make_milestone3_art.py`.
 
 Lantern Post: tier 1, 2, 3, then tier 4 path A (Lighthouse Lens) or path B (Burner Lantern),
 as in the design doc. Each PNG's bottom middle is the front corner of its footing; the tile
 centre is 14 art px above it. Draw all five at scale 1.071 so the footings fit a 64 x 32 tile.
 All lanterns are drawn lit.
 
-Light pulse: 4 frames of 71 x 43 in a row, the ring centred in each. Play them once per
-shot, centred on the tower's tile, scaled so the last ring matches the tower's range
-(that ring is 69 px wide in the art) and fading out. Owner's rule: no graphics drawn in
+Light pulse: 4 frames of 122 x 66 in a row, the ring centred in each (all four rings
+are about the same size, 120 px wide, getting thinner and dimmer: grow the sprite while
+it plays). Play once per shot, centred on the tower's tile, scaled to the tower's range
+and fading out.
+
+Range ring (`fx/range_ring.png`): one thin flat ring, 232 x 124, centred on the tower.
+
+Fog Bellows (`towers/fog_bellows.png`): 3 frames of 193 x 173 in a row: idle, half
+squeezed with a small puff, shut with a big puff (play idle, half, shut, half, idle).
+Spike Barricade (`towers/spike_barricade.png`): 2 frames of 181 x 178: whole, damaged.
+For both, the footing's front corner is at the middle of the frame, row 167 for the
+bellows (its puff hangs 5 px lower) and row 177, the bottom, for the barricade; draw the bellows
+at scale 0.326 and the barricade at 0.313 (footing 56 game px wide). They stand about
+54 to 56 game px tall: under the cabin, a bit taller than Charlie (40).
+Fog blast (`fx/fog_blast.png`): 4 frames of 90 x 43, bottoms on one line, the cloud's
+left end at x = 0 of each frame: put that end at the bellows' nozzle and let it stream
+out down the lane, scaled to the push's reach.
+
+Size rule from the owner (2026-12-12): towers must read clearly smaller than the cabin,
+about Charlie's height or a bit taller. The Lantern Post sizes above are too big; the
+game rescales them. Owner's rule: no graphics drawn in
 code, so the pulse is this art, only scaled, faded and swapped.

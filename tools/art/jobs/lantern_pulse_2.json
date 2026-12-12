@@ -1,0 +1,11 @@
+{
+  "aspect": "16:9",
+  "style": "none",
+  "ref_max": 1024,
+  "refs": [
+    "art/source/ref_scrap_raft.png",
+    "art/source/guide_lantern_pulse_2.png"
+  ],
+  "prompt": "Pixel-art game effect sprite sheet in EXACTLY the pixel style of the first reference image (crisp chunky hand-placed pixels, the same pixel size), for a grim, gloomy swamp tower defence game. The first reference is ONLY a style guide: do NOT draw the raft or any wood.\n\nThe second reference is a grey layout guide: REPAINT it. It holds FOUR animation frames in a 2 x 2 grid (read left to right, top to bottom). Each grey ellipse is one frame and keeps its exact position, size, thickness and wide flat 2:1 shape; only its look changes. Paint each as a pulse of warm lantern light spreading flat along the ground: a hoop of light lying flat, seen from the same 3/4 isometric camera. Frame 1: the brightest, thickest ring. Frames 2, 3 and 4: each bigger, a little thinner and a little dimmer, with a few tiny sparks lifting off its outer edge. EVERY ring is ONE continuous unbroken closed band all the way round, at least 4 pixels thick even in frame 4: no gaps, no dashes, no breaking into dots. Hard-edged stepped pixel bands: a pale cream-yellow core line with amber and deep orange-brown outer bands, NO soft gradients, NO blur, NO glow halo, NO pink or purple anywhere. The inside of every ring and everything else is perfectly flat solid magenta (#FF00FF). No ground, no lantern, no text, no numbers.",
+  "name": "lantern_pulse_2"
+}

@@ -1,0 +1,9 @@
+{
+  "name": "spike_barricade_damaged",
+  "aspect": "1:1",
+  "refs": [
+    "art/source/spike_barricade.png"
+  ],
+  "ref_max": 1280,
+  "prompt": "Redraw the SECOND reference image exactly: the same object, the same position, size, angle, pixel grid, colours and flat magenta background. ONLY these changes: the barricade is battered and broken: two of the sharpened stakes are snapped off short with jagged splintered ends, one crossbar has cracked and sags, a rope lashing is torn and hanging loose, a few splinters and broken stake tips lie on the footing, and there are dark claw scratches and wet black bog slime on the wood. Nothing else changes."
+}

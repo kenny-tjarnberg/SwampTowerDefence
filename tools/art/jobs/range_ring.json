@@ -1,0 +1,11 @@
+{
+  "aspect": "16:9",
+  "style": "none",
+  "ref_max": 1024,
+  "refs": [
+    "art/source/ref_scrap_raft.png",
+    "art/source/guide_range_ring.png"
+  ],
+  "prompt": "Pixel-art game UI sprite in EXACTLY the pixel style of the first reference image (crisp chunky hand-placed pixels, the same pixel size), for a grim, gloomy swamp tower defence game. The first reference is ONLY a style guide: do NOT draw the raft or any wood.\n\nThe second reference is a grey layout guide: REPAINT it. The grey ellipse keeps its exact position, size and wide flat 2:1 shape. Paint it as ONE thin range-marker ring lying flat on the ground, seen from the same 3/4 isometric camera: a continuous unbroken closed line about 3 pixels thick all the way round, a pale cream-yellow centre pixel line with an amber line on each side, and small evenly spaced brighter tick marks every eighth of the way round like a lantern-keeper's measuring ring. Hard-edged pixels, NO soft gradients, NO blur, NO glow halo, NO pink or purple anywhere. Inside and outside the ring is perfectly flat solid magenta (#FF00FF). Nothing else on the image, no text.",
+  "name": "range_ring"
+}

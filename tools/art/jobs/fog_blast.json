@@ -1,0 +1,9 @@
+{
+  "aspect": "16:9",
+  "style": "none",
+  "refs": [
+    "art/source/ref_scrap_raft.png"
+  ],
+  "prompt": "Pixel-art game effect sprite sheet in EXACTLY the pixel style of the first reference image (crisp chunky hand-placed pixels, the same pixel size), for a grim, gloomy swamp tower defence game. The first reference is ONLY a style guide: do NOT draw the raft or any wood.\n\nA sheet of exactly FOUR animation frames in ONE row, left to right, and nothing else, on perfectly flat solid magenta (#FF00FF): a blast of thick swamp fog pushed out along the ground by a bellows, travelling towards the lower-right, seen from the same 3/4 isometric camera. Frame 1: a small dense puff of fog. Frame 2: a bigger billowing cloud rolling forward. Frame 3: a long low wide bank of fog streaming out. Frame 4: the same bank thinning out, ragged and wispy at the edges. Fog colours: pale grey, grey-green and cool blue-grey with darker grey-green undersides, light from the upper left. Made of chunky hard-edged pixel clusters with a dark outline, like the reference, NO soft gradients, NO blur, NO transparency, NO pink or purple anywhere. Each frame clearly separate with wide empty magenta gaps, all frames on the same baseline. No ground, no bellows, no text, no numbers.",
+  "name": "fog_blast"
+}

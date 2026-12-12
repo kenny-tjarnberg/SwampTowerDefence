@@ -58,6 +58,19 @@ def footing_width(img):
     return xs.max() - xs.min() + 1, (xs.max() + xs.min()) / 2
 
 
+def clean_pulse(img):
+    """The ring is amber on magenta, so the key leaves pink pixels where the two blended:
+    near-magenta ones go, pinkish ones are put back on the ring's orange ramp."""
+    r, g, b = (img[..., i].astype(int) for i in range(3))
+    a = img[..., 3] > 0
+    magenta = a & (r > 150) & (b > 120) & (g < 90)
+    img[magenta] = 0
+    pink = a & ~magenta & (b > g + 5)
+    nb = np.minimum(b, (g * 0.45).astype(int))
+    img[..., 2] = np.where(pink, nb, img[..., 2]).astype(np.uint8)
+    return img
+
+
 def main():
     # ---- towers
     rgb = np.array(Image.open(ROOT / "art/source/lantern_post.png").convert("RGB"))
@@ -87,7 +100,7 @@ def main():
     # ---- pulse
     rgb = np.array(Image.open(ROOT / "art/source/lantern_pulse.png").convert("RGB"))
     psnap, ppitch, _ = snap(rgb)
-    psheet = to_rgba(psnap)
+    psheet = clean_pulse(to_rgba(psnap))
     frames = [trim(psheet[:, x0:x1].copy()) for x0, x1 in columns_of(psheet[..., 3] > 0, 4, min_gap=2)]
     fw = max(f.shape[1] for f in frames) + 2
     fh = max(f.shape[0] for f in frames) + 2
