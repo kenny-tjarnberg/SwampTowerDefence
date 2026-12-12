@@ -271,6 +271,8 @@ func _on_dawn(night: int) -> void:
 		taken[c] = true
 	supplies.wash_up(director.rng, taken)
 	_say("Dawn %d: wreckage washed up. Go get it!" % (night + 1))
+	if night + 1 == IsleMap.SOUTH_WAKES:
+		_say("Dawn %d: the south shore stirs. Tonight the drowned come from there too." % (night + 1))
 	lose_screen.show_dawn(night, Lore.TIDE_NIGHTS, Relics.offer(director.rng, relics), relics)
 
 
@@ -448,6 +450,8 @@ func _process(delta: float) -> void:
 		if e.kind == EnemyTypes.Kind.BLOATED_CAPTAIN and not e.done:
 			boss_text = "THE BLOATED CAPTAIN"
 			boss_hp = e.hp / e.max_hp
+	if boss_text == "" and director.night == IsleMap.SOUTH_WAKES and director.state == NightDirector.State.DUSK:
+		boss_text = "The south shore wakes tonight"
 	if boss_text == "" and NightDirector.is_boss_night(director.night) and director.state != NightDirector.State.LOST:
 		boss_text = "The Bloated Captain comes at the end of tonight"
 	tide_panel.show_boss(boss_text, boss_hp)

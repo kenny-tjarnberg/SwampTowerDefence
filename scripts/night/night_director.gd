@@ -144,6 +144,12 @@ func spawn(kind: int, at: Vector2i = Vector2i(-1, -1)) -> Enemy:
 	var route: int = EnemyTypes.stats(kind).route
 	if at.x < 0:
 		var tiles := lanes.spawn_tiles(route)
+		if night < IsleMap.SOUTH_WAKES:  # the south shore still sleeps
+			var awake: Array[Vector2i] = []
+			for c in tiles:
+				if not IsleMap.SOUTH_SHORE.has_point(c):
+					awake.append(c)
+			tiles = awake
 		at = tiles[rng.randi_range(0, tiles.size() - 1)]
 	var e := Enemy.new()
 	add_child(e)

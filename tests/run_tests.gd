@@ -25,6 +25,7 @@ func _initialize() -> void:
 	_test_fog_cost()
 	_test_bridges_land()
 	_test_tide_loop()
+	_test_south_shore()
 	_test_enemy_speeds()
 	_test_cabin_lives()
 	_test_night_plan()
@@ -289,6 +290,28 @@ func _run(director: NightDirector, seconds: float, each: Callable = Callable()) 
 		if each.is_valid():
 			each.call()
 		t += 0.05
+
+
+func _test_south_shore() -> void:
+	var w := _world()
+	var d: NightDirector = w.director
+	var lanes: LanePaths = w.lanes
+	var south := lanes.spawn_tiles(LanePaths.Route.WALK).filter(func(c: Vector2i) -> bool: return IsleMap.SOUTH_SHORE.has_point(c))
+	_check(not south.is_empty(), "the south islet has a beach the drowned can land on")
+	_check(lanes.path_to_goal(LanePaths.Route.WALK, south[0]).size() > 1, "and a way from it to the cabin")
+	var early := 0
+	var late := 0
+	for i in 60:
+		d.night = 1
+		var e := d.spawn(EnemyTypes.Kind.BONE_CRAB)
+		early += int(IsleMap.SOUTH_SHORE.has_point(e.tile))
+		e.free()
+		d.night = IsleMap.SOUTH_WAKES
+		var e2 := d.spawn(EnemyTypes.Kind.BONE_CRAB)
+		late += int(IsleMap.SOUTH_SHORE.has_point(e2.tile))
+		e2.free()
+	_check(early == 0 and late > 0, "the south shore sleeps until night %d, then the drowned come from it too" % IsleMap.SOUTH_WAKES)
+	_free_world(w)
 
 
 func _test_tide_loop() -> void:

@@ -30,15 +30,21 @@ const LAYOUT: Array[String] = [
 	"ccccc~~~~~rm........mr~~~~rm..mr",
 	"~~~~~~~~~rrm.......mr~~~~~rrmrr~",
 	"~~~~~~~~~~~rm.....mrr~~~~~~~~~~~",
-	"~~~~~~~~~~~~rm.r~~~~~~~~~~~~~~~~",
-	"~~~~~~~~~~~~~B~~~~~~~~~~~~~~~~~~",
-	"~~~~~~~~~~~~~B~~~~~~~~~~~~~~~~~~",
-	"~m....mBBm..m.mr~~~~~~~~~~~~~~~~",
-	"m.....r~~rm..rr~~~~~~~~~~~~~~~~~",
-	"bb...mr~~~rmr~~~~~~~~~~~~~~~~~~~",
-	"bbb.mr~~~~~~~~~~~~~~~~~~~~~~~~~~",
-	"bbbb~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+	"~~~~~~~~~~~~rm.r~~B~~~~~~~~~~~~~",
+	"~~~~~~~~~~~~~B~~~~B~~~~~~~~~~~~~",
+	"~~~~~~~~~~~~~B~~~rm.mr~~~~~~~~~~",
+	"~m....mBBm..m.mr~rm....mrr~~~~~~",
+	"m.....r~~rm..rr~~~m......mr~~~~~",
+	"bb...mr~~~rmr~~~~~rm.....bbr~~~~",
+	"bbb.mr~~~~~~~~~~~~~rm..bbbb~~~~~",
+	"bbbb~~~~~~~~~~~~~~~~~rbbbb~~~~~~",
 ]
+
+## The south islet: its beach sleeps until a few nights into the Tide (owner: "maybe we
+## want a new isle aswell? so enemies can come from more places?"; doc: shores wake
+## one by one). NightDirector keeps the drowned off it until SOUTH_WAKES.
+const SOUTH_SHORE := Rect2i(17, 18, 11, 6)
+const SOUTH_WAKES := 3
 
 const CHAR_TILES := {
 	"~": Tile.DEEP_WATER, "c": Tile.CHANNEL, "m": Tile.MUD, "r": Tile.REEDS,

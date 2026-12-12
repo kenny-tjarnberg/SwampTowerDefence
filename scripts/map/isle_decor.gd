@@ -30,8 +30,8 @@ const STANDING := [
 	["dead_tree", Vector2(9.6, 21.6), true],
 	["swamp_tree", Vector2(26.6, 1.6), false],
 	# in the water
-	["village_roof", Vector2(21.0, 20.0), false],        # a drowned cottage, roof and all
-	["village_chimney", Vector2(24.0, 21.6), false],
+	["village_roof", Vector2(13.0, 22.5), false],        # a drowned cottage, roof and all
+	["village_chimney", Vector2(9.0, 23.0), false],
 	["village_rowboat", Vector2(6.6, 8.6), true],
 	["ferry_post_broken", Vector2(7.6, 11.4), false],   # by the channel's mouth at the dock
 	["dead_snag", Vector2(17.6, 2.6), false],
@@ -44,12 +44,12 @@ const STANDING := [
 	["dead_tree", Vector2(30.6, 16.8), false],
 	["dead_snag", Vector2(15.6, 18.6), true],
 	["cypress_knees", Vector2(1.6, 15.6), true],
-	["village_roof", Vector2(27.8, 22.2), true],
+	["village_roof", Vector2(30.5, 22.8), true],
 ]
 ## Flat on the water: lily pads and scum.
 const FLOATING := [
 	["lily_pads", Vector2(14.5, 3.5)], ["lily_pads", Vector2(22.5, 4.5)],
-	["lily_pads", Vector2(2.5, 9.5)], ["lily_pads", Vector2(19.5, 22.5)],
+	["lily_pads", Vector2(2.5, 9.5)], ["lily_pads", Vector2(16.5, 22.5)],
 	["water_scum_1", Vector2(11.5, 19.5)], ["water_scum_2", Vector2(25.5, 6.5)],
 	["water_scum_1", Vector2(28.5, 21.5)],
 ]
