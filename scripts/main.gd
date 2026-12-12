@@ -58,6 +58,7 @@ var stock := Stock.new()
 var builder: TowerBuilder
 var charlie: Charlie
 var supplies: Supplies
+var life: SwampLife
 ## Where Charlie stands at the start: on the cabin isle, by the dock path.
 const CHARLIE_START := Vector2(14.5, 12.5)
 ## Above the fog: the towers' light pulses, the build ghost and the range ring (all art).
@@ -101,6 +102,10 @@ func _ready() -> void:
 	add_child(flat_decor)
 	move_child(flat_decor, director.get_index())
 	IsleDecor.build(isle, director, flat_decor)
+	life = SwampLife.new()  # frogs, ripples, fish, drift and fireflies from the main game
+	life.position = MAP_ORIGIN
+	add_child(life)
+	move_child(life, director.get_index())
 	block = CabinBlock.new()
 	director.add_child(block)
 	block.setup(cabin, isle.cabin_centre())
@@ -116,6 +121,10 @@ func _ready() -> void:
 	var night := CanvasModulate.new()
 	night.color = IsleMap.NIGHT
 	add_child(night)
+	var sky := Node2D.new()  # what flies over the fog (the heron)
+	sky.position = MAP_ORIGIN
+	add_child(sky)
+	life.setup(isle, fog, _walkers, sky)
 	pulse_layer = Node2D.new()
 	pulse_layer.position = MAP_ORIGIN
 	# the light pulses, ghost and range ring keep their full brightness through the night
@@ -824,3 +833,11 @@ func _layout_ui() -> void:
 	var vs := get_viewport_rect().size
 	hud.position.x = vs.x - HUD_W
 	_bar_strip.size = Vector2(vs.x, BAR_H)
+
+
+## Where Charlie and the drowned are, in tiles (frogs dive in when they come close).
+func _walkers() -> Array:
+	var out: Array = [charlie.gpos] if charlie else []
+	for e in director.enemies():
+		out.append(e.gpos)
+	return out

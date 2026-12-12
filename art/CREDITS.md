@@ -83,3 +83,5 @@ code, so the pulse is this art, only scaled, faded and swapped.
 | charlie/base.png, charlie/staff_lantern.png | SwampGame art/characters/charlie/ (copied unchanged; shown at 1/4) |
 | pickups/drift_planks, drift_scrap, jar_fireflies, jar_wisp | SwampGame art/props/raft/ (copied unchanged) |
 | fog/fog_bank_*, fog_puff_*, fog_wisp_* | SwampGame art/props/raft/ (copied unchanged; moved and faded like its Bogbreath) |
+| life/frog_sit, frog_jump, heron_fly | SwampGame art/props/raft/ and art/props/hd/ (copied unchanged) |
+| life/ring_*, bubble_*, fish_*, splash_*, duckweed_*, leaf_*, glint_amber_s | SwampGame art/fx/murk_*.png (copied unchanged, murk_ prefix dropped) |
