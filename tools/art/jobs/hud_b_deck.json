@@ -1,0 +1,11 @@
+{
+  "name": "hud/hud_b_deck",
+  "aspect": "16:9",
+  "style": "none",
+  "ref_max": 1280,
+  "refs": [
+    "art/source/ref_scrap_raft.png",
+    "art/source/hud/ref_screen_south.png"
+  ],
+  "prompt": "The FIRST reference image is ONLY a style guide (a pixel-art log raft): do NOT draw it. The SECOND reference image is a screenshot of a grim, gloomy isometric pixel-art swamp tower defence game. Redraw that screenshot at the same framing, keeping the game world (the dark marsh islands, plank bridges, fog clouds, the cabin, trees) the same, but REPLACE ALL of its user interface with a new HUD design, described below. The HUD is crisp pixel art in the style of the raft: dark weathered wooden planks, rope lashings, brass rivets and corners, worn parchment labels, warm amber lantern accents, bold dark outlines, a small readable pixel font. It shows the same information: resources with little icons (12 Planks, 4 Glow Dust, 3 Bog Gas, 0 Scrap); NIGHT 1 OF 10 with a row of 10 small night pips; the cabin's 4 lit window lamps; a wind arrow; three tower buttons with little tower pictures and costs (Lantern Post, Fog Bellows, Spike Barricade); small buttons for pause, speed, add fog and clear fog; and a big START NIGHT button. Keep text short and legible. Layout: ONE wide plank DECK BAR across the whole bottom edge of the screen, like the deck of a raft, about a sixth of the screen tall: on its left the four resources with icons, in the middle three big tower slots with pictures and costs and two small fog buttons, on its right the 4 window lamps and a large START NIGHT button carved like a wooden sign, with small pause and speed buttons. At the top middle of the screen only a slim rope-and-plank TIDE STRIP: NIGHT 1 OF 10, the 10 night pips and a small wind arrow. The rest of the screen is map."
+}

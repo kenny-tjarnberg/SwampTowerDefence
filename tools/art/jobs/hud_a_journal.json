@@ -1,0 +1,11 @@
+{
+  "name": "hud/hud_a_journal",
+  "aspect": "16:9",
+  "style": "none",
+  "ref_max": 1280,
+  "refs": [
+    "art/source/ref_scrap_raft.png",
+    "art/source/hud/ref_screen_south.png"
+  ],
+  "prompt": "The FIRST reference image is ONLY a style guide (a pixel-art log raft): do NOT draw it. The SECOND reference image is a screenshot of a grim, gloomy isometric pixel-art swamp tower defence game. Redraw that screenshot at the same framing, keeping the game world (the dark marsh islands, plank bridges, fog clouds, the cabin, trees) the same, but REPLACE ALL of its user interface with a new HUD design, described below. The HUD is crisp pixel art in the style of the raft: dark weathered wooden planks, rope lashings, brass rivets and corners, worn parchment labels, warm amber lantern accents, bold dark outlines, a small readable pixel font. It shows the same information: resources with little icons (12 Planks, 4 Glow Dust, 3 Bog Gas, 0 Scrap); NIGHT 1 OF 10 with a row of 10 small night pips; the cabin's 4 lit window lamps; a wind arrow; three tower buttons with little tower pictures and costs (Lantern Post, Fog Bellows, Spike Barricade); small buttons for pause, speed, add fog and clear fog; and a big START NIGHT button. Keep text short and legible. Layout: a tall Keeper's journal SIDEBAR down the whole left edge of the screen, like a leather-bound logbook nailed to a wooden board, about a fifth of the screen wide: at its top NIGHT 1 OF 10 and the night pips, under that the 4 window lamps, then the four resources stacked in a list, then the wind arrow. At the bottom middle of the screen a short row of three square wooden tower slots, each with its tower picture and cost below it, plus two small fog buttons. At the bottom right a hanging iron bell on a wooden post labelled START NIGHT, with pause and speed as small brass knobs beside it. Nothing else on screen: the map fills the rest."
+}
