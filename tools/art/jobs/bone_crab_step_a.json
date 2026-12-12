@@ -1,9 +1,11 @@
 {
   "name": "bone_crab_step_a",
   "aspect": "16:9",
-  "refs": [
-    "art/source/bone_crab.png"
-  ],
+  "style": "none",
   "ref_max": 1376,
-  "prompt": "Redraw the SECOND reference image: the same two Bone Crabs (a crab wearing a cracked old skull as its shell), at the same positions and the same size, with the same skull, colours, pixel size and flat magenta background, but in a NEW, CLEARLY DIFFERENT walking pose. This is a key frame of a fast scuttling walk cycle, so the legs must move a LOT compared with the reference. On BOTH crabs: the four walking legs on the LEFT-hand side of the picture are swung high up into the air mid-stride, knees sharply bent upward and the pointed tips lifted far off the ground, at least a third of a leg's length higher than in the reference; at the same time the four legs on the RIGHT-hand side are stretched out long and wide, braced flat with their tips planted far out on the ground. The big claw is raised up high, the small claw lowered. The skull shell tilts slightly towards the right. Keep exactly eight legs and two claws on each crab, nothing extra."
+  "refs": [
+    "art/source/bone_crab.png",
+    "art/source/guide_bone_crab_step_a.png"
+  ],
+  "prompt": "Pixel-art game sprite sheet. The FIRST reference image shows two views of the Bone Crab (a crab wearing a cracked old skull as its shell, with pale bone legs and claws): copy its exact look, pixel size, colours and outlines. The SECOND reference image is a pose guide: REPAINT it. The two skull shells in it stay exactly as they are. Every grey shape becomes part of the crab, keeping the grey shape's exact position, length and angle: each grey line becomes one jointed, spiky, pale bone-white walking leg with a sharp dark tip (the round grey dots are the knee joints), and each grey blob on a thick grey arm becomes a jagged bone claw, the same claws as in the first image. This is one frame of a walking animation: the legs on the left-hand side of the picture are lifted mid-step while the right-hand legs stand planted wide. Same two crabs, same places, same size as the guide, on a perfectly flat solid magenta (#FF00FF) background. No extra legs or claws beyond the grey shapes, no grey left over, no text, no ground, no shadow."
 }

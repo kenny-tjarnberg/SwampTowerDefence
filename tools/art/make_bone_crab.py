@@ -110,10 +110,14 @@ def place(img, cx, bottom):
 
 
 POSES = ["bone_crab.png", "bone_crab_l_lift.png", "bone_crab_l_spread.png",
-         "bone_crab_r_lift.png", "bone_crab_r_spread.png"]
-# 8 frames per facing, by pose index: one side lifts, plants wide (held a frame), pushes
-# back to rest; then the other side.
-CYCLE = [1, 2, 2, 0, 3, 4, 4, 0]
+         "bone_crab_r_lift.png", "bone_crab_r_spread.png",
+         "bone_crab_step_a.png", "bone_crab_step_b.png"]
+# 8 frames per facing, by pose index.
+# Front: only the edit-call poses (small leg moves): one side lifts, plants wide (held),
+# rests; then the other side.
+# Back: the two poses traced over grey leg guides (make_crab_guides.py), big clear steps:
+# left legs up, rest, right legs up, rest. (The back r_lift pose grew an extra claw: unused.)
+CYCLES = {"walk_se": [1, 2, 2, 0, 3, 4, 4, 0], "walk_nw": [5, 5, 0, 0, 6, 6, 0, 0]}
 
 
 def main_body(img):
@@ -168,7 +172,7 @@ def main():
         width = max(width, xs.max() - xs.min() + 1)
         bottom = np.nonzero(a.any(1))[0].max()
         cx = np.nonzero(skull_mask(base))[1].mean()
-        cells[name] = [place(poses[i], cx, bottom) for i in CYCLE]
+        cells[name] = [place(poses[i], cx, bottom) for i in CYCLES[name]]
     print(f"DISPLAY_SCALE = {GAME_W / width:.3f}")
     cells["walk_sw"] = [c[:, ::-1].copy() for c in cells["walk_se"]]
     cells["walk_ne"] = [c[:, ::-1].copy() for c in cells["walk_nw"]]

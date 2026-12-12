@@ -23,3 +23,5 @@ One line per call. Budget and rules: TRACKER.md.
 | 2026-12-12 | bone_crab_r_spread | gemini-3.1-flash-image | 0.067 | ok, art/source/bone_crab_r_spread.png |
 | 2026-12-12 | bone_crab_step_a | gemini-3.1-flash-image | 0.067 | ok, art/source/bone_crab_step_a.png |
 | 2026-12-12 | bone_crab_step_b | gemini-3.1-flash-image | 0.067 | ok, art/source/bone_crab_step_b.png |
+| 2026-12-12 | bone_crab_step_b | gemini-3.1-flash-image | 0.067 | ok, art/source/bone_crab_step_b.png |
+| 2026-12-12 | bone_crab_step_a | gemini-3.1-flash-image | 0.067 | ok, art/source/bone_crab_step_a.png |
