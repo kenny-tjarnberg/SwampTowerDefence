@@ -6,7 +6,7 @@ extends Node2D
 ##   B            build a Lantern Post: left click places it, right click or Esc stops
 ##   Left click   pick a tower       U / Shift+U   upgrade it (Shift+U: Burner at tier 3)
 ##   Ctrl+Left / Ctrl+Right   paint / clear fog (debug)     Shift+click   debug zap
-##   Wheel, + / - zoom in and out    Middle drag or arrows   pan    Home   reset view
+##   Wheel, + / - zoom in and out    Right or middle drag, arrows   pan    Home   reset view
 ##   [ ]          brush size         W / Shift+W   turn the wind
 ##   S            wind strength      L             Keeper's Light on/off
 ##   Space        pause              N             one fog step while paused
@@ -36,13 +36,17 @@ var cabin: CabinLives
 var director: NightDirector
 var overlay: FogOverlay
 var debug_layer: Node2D
-## The camera looks at the isle; text, the wind vane and the lose screen sit on
+## The camera looks at the isle; text, the resource bar and the lose screen sit on
 ## `ui`, which the camera does not move or zoom.
 var cam: Camera2D
 var ui: CanvasLayer
-var vane_layer: Node2D
+var top_bar: HBoxContainer
+var _bar_counts := {}
+var _bar_wind: Label
 var _home_zoom := 1.0
 var _dragging := false
+var _drag_moved := 0.0
+const DRAG_CLICK_PX := 6.0      # a right press that moves less than this is a click
 var hud: Label
 var banner: Label
 var title: Label
@@ -133,14 +137,11 @@ func _ready() -> void:
 	ui = CanvasLayer.new()
 	ui.layer = 5
 	add_child(ui)
-	vane_layer = Node2D.new()
-	vane_layer.position = get_viewport_rect().size - Vector2(HUD_W - 110, 60)
-	vane_layer.draw.connect(_draw_vane)
-	ui.add_child(vane_layer)
+	_build_top_bar()
 
-	title =_make_label(Vector2(24, 14), 24)
+	title = _make_label(Vector2(24, 52), 22)
 	title.text = "What the Bog Takes  ·  towers and light"
-	banner = _make_label(Vector2(24, 46), 16)
+	banner = _make_label(Vector2(24, 82), 16)
 	banner.add_theme_color_override("font_color", Color("e0c48a"))
 	hud = _make_label(Vector2(get_viewport_rect().size.x - HUD_W, 62), 15)
 	var panel := StyleBoxFlat.new()  # keeps the text readable when the isle is zoomed under it
@@ -153,6 +154,7 @@ func _ready() -> void:
 	_add_keeper_light()
 	reset_demo_fog()
 	_read_cmdline()
+	_open_big_window()
 
 
 func _make_label(pos: Vector2, font_size: int) -> Label:
@@ -364,7 +366,7 @@ func _process(delta: float) -> void:
 	_update_build_view()
 	_update_hud()
 	debug_layer.queue_redraw()
-	vane_layer.queue_redraw()
+	_update_top_bar()
 	if _shot_path != "":
 		_shot_time -= delta
 		if _shot_time <= 0.0:
@@ -390,9 +392,21 @@ func _mouse_tiles() -> Vector2:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_MIDDLE:
-		_dragging = event.pressed
+	# hold the right (or middle) button and drag to pan; a right click that barely moves
+	# cancels building / the pick instead. Ctrl+right is the fog-clearing brush.
+	if event is InputEventMouseButton and (event.button_index == MOUSE_BUTTON_MIDDLE
+			or (event.button_index == MOUSE_BUTTON_RIGHT and not event.ctrl_pressed)):
+		if event.pressed:
+			_dragging = true
+			_drag_moved = 0.0
+		else:
+			_dragging = false
+			if event.button_index == MOUSE_BUTTON_RIGHT and _drag_moved < DRAG_CLICK_PX:
+				building = false
+				selected = null
+		return
 	if event is InputEventMouseMotion and _dragging:
+		_drag_moved += event.relative.length()
 		pan_by(-event.relative / cam.zoom.x)
 	if event is InputEventMouseButton and event.pressed:
 		if event.button_index == MOUSE_BUTTON_WHEEL_UP:
@@ -403,9 +417,6 @@ func _unhandled_input(event: InputEvent) -> void:
 			director.zap(_mouse_tiles(), ZAP_RADIUS, ZAP_DAMAGE)
 		elif event.button_index == MOUSE_BUTTON_LEFT and not event.ctrl_pressed:
 			_click(_mouse_cell())
-		elif event.button_index == MOUSE_BUTTON_RIGHT and not event.ctrl_pressed:
-			building = false
-			selected = null
 	if not (event is InputEventKey and event.pressed and not event.echo):
 		return
 	match event.keycode:
@@ -467,15 +478,20 @@ func _unhandled_input(event: InputEvent) -> void:
 			reset_view()
 
 
-## The whole map in view, left of the text panel.
+## How much closer than "whole map" the game starts (owner: "its to far out now").
+const START_CLOSER := 1.7
+
+## The starting view: zoomed in on the cabin's isle, left of the HUD (Home comes back here).
+## Wheel out to see the whole map.
 func reset_view() -> void:
 	var vs := get_viewport_rect().size
 	var b := isle.bounds_px()
 	var room := Vector2(vs.x - HUD_W - 20, vs.y - 90)
-	_home_zoom = minf(room.x / b.size.x, room.y / b.size.y)
+	_home_zoom = minf(room.x / b.size.x, room.y / b.size.y) * START_CLOSER
 	cam.zoom = Vector2(_home_zoom, _home_zoom)
-	var spot := Vector2(10 + room.x / 2.0, 80 + room.y / 2.0)  # where the map's middle shows
-	cam.position = MAP_ORIGIN + b.get_center() - (spot - vs / 2.0) / _home_zoom
+	var spot := Vector2(10 + room.x / 2.0, 80 + room.y / 2.0)  # where the cabin shows
+	var cabin := isle.grid_to_local(isle.cabin_centre())
+	cam.position = MAP_ORIGIN + cabin - (spot - vs / 2.0) / _home_zoom
 
 ## Zooms by `factor`, keeping the spot under `screen_pos` (viewport pixels) still.
 func zoom_at(factor: float, screen_pos: Vector2) -> void:
@@ -536,33 +552,6 @@ func _draw_debug() -> void:
 		debug_layer.draw_circle(Iso.to_screen(mt), 2.0, col)
 
 
-func _draw_vane() -> void:
-	var font := ThemeDB.fallback_font
-	# wind vane beside the map, drawn lying flat like the map so N/E match the isle
-	var vane := Vector2.ZERO
-	vane_layer.draw_polyline(_vane_points(vane, 1.6), Color("3d4a40"), 2.0)
-	for i in 8:
-		var d := Iso.to_screen(Vector2(FogGrid.WIND_DIRS[i]).normalized() * 2.15)
-		vane_layer.draw_string(font, vane + d + Vector2(-8, 5), FogGrid.WIND_NAMES[i],
-				HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color("6f7b6c"))
-	if fog.wind_strength > 0:
-		var wd := Iso.to_screen(Vector2(fog.wind_vector()).normalized())
-		var n := wd.normalized()
-		var tip := vane + wd * (0.5 + 0.3 * fog.wind_strength)
-		vane_layer.draw_line(vane - wd * 0.6, tip, Color("d8d2a8"), 3.0)
-		vane_layer.draw_line(tip, tip - n.rotated(0.5) * 10.0, Color("d8d2a8"), 3.0)
-		vane_layer.draw_line(tip, tip - n.rotated(-0.5) * 10.0, Color("d8d2a8"), 3.0)
-	else:
-		vane_layer.draw_circle(vane, 4.0, Color("d8d2a8"))
-
-
-func _vane_points(centre: Vector2, radius: float) -> PackedVector2Array:
-	var pts := Iso.ellipse(Vector2.ZERO, radius, 40)
-	for i in pts.size():
-		pts[i] += centre
-	return pts
-
-
 func _update_hud() -> void:
 	match director.state:
 		NightDirector.State.DUSK:
@@ -592,7 +581,6 @@ func _update_hud() -> void:
 	hud.text = "\n".join([
 		"Windows lit  %d / %d" % [cabin.lit_count(), cabin.window_tiles.size()],
 		"Drowned put down  %d   reached the cabin  %d" % [director.kills, director.escaped],
-		stock.line(),
 		"WIND  %s  strength %d     Sim %s x%d" % [FogGrid.WIND_NAMES[fog.wind_index], fog.wind_strength,
 				"PAUSED" if paused else "running", int(speed)],
 		"Thick %d   Fog %d   Haze %d   Clear %d" % [counts[3], counts[2], counts[1], counts[0]],
@@ -604,9 +592,9 @@ func _update_hud() -> void:
 		"B or 1      build a Lantern Post",
 		"2  3        build Fog Bellows / Barricade",
 		"Click / U   pick a tower / upgrade it",
-		"Right, Esc  stop building",
+		"Right click, Esc  stop building",
 		"Wheel, + -  zoom    Home  reset view",
-		"Mid drag, arrows   pan",
+		"Right drag, arrows   pan",
 		"Ctrl+mouse  paint fog    [ ]  brush",
 		"Shift+click debug zap",
 		"W  S  L     wind / strength / light",
@@ -667,3 +655,80 @@ func _save_shot() -> void:
 	print("saved screenshot ", path)
 	_shot_path = ""
 	get_tree().quit()
+
+
+## The resource bar across the top: each thing in the Stock with its icon (SwampGame's
+## pack art; Bog Gas is its wisp jar), plus the wind in words.
+const BAR_H := 44.0
+const BAR_ICONS := {
+	"planks": ["Planks", preload("res://art/ui/planks.png")],
+	"glow_dust": ["Glow Dust", preload("res://art/ui/glow_dust.png")],
+	"bog_gas": ["Bog Gas", preload("res://art/ui/bog_gas.png")],
+	"scrap": ["Scrap", preload("res://art/ui/scrap.png")],
+}
+
+
+func _build_top_bar() -> void:
+	var strip := PanelContainer.new()
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.04, 0.07, 0.07, 0.82)
+	style.border_color = Color(0.32, 0.27, 0.19, 0.9)
+	style.border_width_bottom = 2
+	style.set_content_margin_all(4)
+	strip.add_theme_stylebox_override("panel", style)
+	strip.position = Vector2.ZERO
+	strip.size = Vector2(get_viewport_rect().size.x, BAR_H)
+	ui.add_child(strip)
+	top_bar = HBoxContainer.new()
+	top_bar.alignment = BoxContainer.ALIGNMENT_CENTER
+	top_bar.add_theme_constant_override("separation", 26)
+	strip.add_child(top_bar)
+	for key in BAR_ICONS:
+		var item := HBoxContainer.new()
+		item.add_theme_constant_override("separation", 6)
+		item.tooltip_text = BAR_ICONS[key][0]
+		var icon := TextureRect.new()
+		icon.texture = BAR_ICONS[key][1]
+		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		icon.custom_minimum_size = Vector2(32, 32)
+		icon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		item.add_child(icon)
+		var l := Label.new()
+		l.add_theme_font_size_override("font_size", 18)
+		l.add_theme_color_override("font_color", Color("e0c48a"))
+		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		item.add_child(l)
+		var name_l := Label.new()
+		name_l.text = BAR_ICONS[key][0]
+		name_l.add_theme_font_size_override("font_size", 13)
+		name_l.add_theme_color_override("font_color", Color("8f977f"))
+		name_l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		item.add_child(name_l)
+		top_bar.add_child(item)
+		_bar_counts[key] = l
+	_bar_wind = Label.new()
+	_bar_wind.add_theme_font_size_override("font_size", 14)
+	_bar_wind.add_theme_color_override("font_color", Color("a9b09a"))
+	_bar_wind.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	top_bar.add_child(_bar_wind)
+
+
+func _update_top_bar() -> void:
+	for key in _bar_counts:
+		_bar_counts[key].text = str(stock.have[key])
+	if fog.wind_strength == 0:
+		_bar_wind.text = "Wind: still"
+	else:
+		var d := Iso.to_screen(Vector2(fog.wind_vector()))
+		var arrow: String = ["→", "↘", "↓", "↙", "←", "↖", "↑", "↗"][posmod(roundi(d.angle() / (PI / 4.0)), 8)]
+		_bar_wind.text = "Wind %s  blows the fog that way  (strength %d)" % [arrow, fog.wind_strength]
+
+
+## Owner: "make the game bigger as default". The window opens maximized; the 1280 x 720
+## view is stretched to fill it (canvas_items), so everything grows. Screenshots keep
+## the plain size so they stay comparable.
+func _open_big_window() -> void:
+	if DisplayServer.get_name() == "headless" or _shot_path != "":
+		return
+	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_MAXIMIZED)

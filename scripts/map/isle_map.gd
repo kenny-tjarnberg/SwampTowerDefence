@@ -141,7 +141,6 @@ const DOCK := preload("res://art/tiles/dock.png")
 const DOCK_CELL := Vector2(128, 88)   # 2x art, drawn at half size
 const REEDS := preload("res://art/props/reeds.png")
 const CATTAILS := preload("res://art/props/cattails.png")
-const MUD := preload("res://art/props/bog_mud_puddles.png")
 const TUFT := preload("res://art/props/grass_tuft.png")
 ## Ground tints by tile kind, over the main game's mossy ground.
 const GROUND_TINT := {
@@ -235,15 +234,12 @@ func _prop(tex: Texture2D, foot: Vector2, scale: float) -> void:
 	_plants.draw_texture_rect(tex, Rect2((foot - Vector2(size.x / 2.0, size.y)).round(), size), false)
 
 
-## What grows on a tile: reeds and cattails, mud puddles, the odd tuft.
+## What grows on a tile: reeds and cattails, the odd tuft (no mud pools: owner said they didn.t fit).
 func _draw_tile_detail(t: int, c: Vector2i) -> void:
 	var h := absi(hash(c))
 	match t:
 		Tile.REEDS:
 			_prop(REEDS if h % 2 == 0 else CATTAILS, _at(c, 0.55, 0.55), 0.45)
-		Tile.MUD:
-			if h % 3 == 0:
-				_prop(MUD, _at(c, 0.6, 0.6) + Vector2(0, 8), 0.25)
 		Tile.DRY:
 			if h % 5 == 0:
 				_prop(TUFT, _at(c, 0.4 + (h % 7) * 0.05, 0.5), 0.4)

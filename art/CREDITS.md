@@ -77,3 +77,6 @@ Size rule from the owner (2026-12-12): towers must read clearly smaller than the
 about Charlie's height or a bit taller. The Lantern Post sizes above are too big; the
 game rescales them. Owner's rule: no graphics drawn in
 code, so the pulse is this art, only scaled, faded and swapped.
+
+| ui/planks, glow_dust, scrap, slot | SwampGame art/ui/pack/ (copied unchanged) |
+| ui/bog_gas.png | SwampGame art/props/raft/jar_wisp.png (copied unchanged) |
