@@ -1,0 +1,11 @@
+{
+  "refs": [
+    "art/source/hud/hud_b_deck.png",
+    "art/source/hud/hud_c_signs.png"
+  ],
+  "prompt": "Both reference images are mock-ups of a grim isometric pixel-art swamp tower defence game's HUD. Redraw the FIRST image at the same framing, keeping the game world exactly as it is, with ONLY these HUD changes, making it simpler and calmer: remove the night strip at the top completely. Make the bottom plank deck bar much SLIMMER (about half as tall) and shorter, centred at the bottom: on its left end four tiny icons with numbers only (12 planks, 4 glow dust, 3 bog gas, 0 scrap), in its middle just the three tower slots with their small tower pictures and costs. Remove the add fog and clear fog buttons, the four lamps and the pause and speed buttons from the bar. At the bottom right, instead of the old start button, put the lantern-lit hanging wooden START NIGHT sign exactly as it looks in the SECOND image (two glowing lanterns at its sides, hanging from ropes on a beam). Nothing else on screen. Same pixel-art style, crisp pixels, bold dark outlines.",
+  "name": "hud/hud_simple_dusk",
+  "aspect": "16:9",
+  "style": "none",
+  "ref_max": 1280
+}

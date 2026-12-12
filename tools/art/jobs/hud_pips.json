@@ -1,0 +1,11 @@
+{
+  "name": "hud/hud_pips",
+  "aspect": "16:9",
+  "style": "none",
+  "ref_max": 1376,
+  "refs": [
+    "art/source/ref_scrap_raft.png",
+    "art/source/hud/guide_pips.png"
+  ],
+  "prompt": "The FIRST reference image is ONLY a style guide (a pixel-art log raft): do NOT draw the raft. Match its crisp chunky hand-placed pixels, bold dark brown-black outlines, light from the upper left. This is game UI for a grim, gloomy swamp tower defence game: dark wet weathered wood, dark iron fittings and rivets, a little green moss, warm lantern-gold highlights. Flat front-on view (NOT isometric) for all UI pieces. The SECOND reference image is a grey layout guide: REPAINT it. Every grey shape becomes exactly one UI piece filling exactly that shape and position, nothing outside it. Everything else stays perfectly flat solid magenta (#FF00FF). NO text, NO letters, NO numbers anywhere. These are night-track markers. Top row, three small round MOON pips in a dark iron ring: left 'DONE': a dim grey full moon with a faint dark cross scratch; middle 'TONIGHT': a bright glowing pale-gold crescent moon with a lantern-gold ring; right 'TO COME': a dark empty disc, just the iron ring and a faint dark moon outline. Bottom row, three bigger round BOSS FRAMES, each an iron ring decorated with small barnacles, rope and a skull-and-anchor at the top, EMPTY dark middle (a face goes inside later): left 'DONE' dim grey and rusty; middle 'TONIGHT' with a glowing blood-orange rim; right 'TO COME' dark and plain."
+}

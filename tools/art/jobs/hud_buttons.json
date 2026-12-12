@@ -1,0 +1,11 @@
+{
+  "name": "hud/hud_buttons",
+  "aspect": "16:9",
+  "style": "none",
+  "ref_max": 1376,
+  "refs": [
+    "art/source/ref_scrap_raft.png",
+    "art/source/hud/guide_buttons.png"
+  ],
+  "prompt": "The FIRST reference image is ONLY a style guide (a pixel-art log raft): do NOT draw the raft. Match its crisp chunky hand-placed pixels, bold dark brown-black outlines, light from the upper left. This is game UI for a grim, gloomy swamp tower defence game: dark wet weathered wood, dark iron fittings and rivets, a little green moss, warm lantern-gold highlights. Flat front-on view (NOT isometric) for all UI pieces. The SECOND reference image is a grey layout guide: REPAINT it. Every grey shape becomes exactly one UI piece filling exactly that shape and position, nothing outside it. Everything else stays perfectly flat solid magenta (#FF00FF). NO text, NO letters, NO numbers anywhere. Paint the pieces in their NORMAL, unpressed state. The wide top-left rectangle: a big START button, a raised plank of lighter weathered wood with iron end caps and a thin lantern-gold rim, its middle plain and even (text is added later). The small square at the top middle: a small square raised wooden button with an iron rim, plain middle. The bigger square at the top right: a square build slot, a recessed dark wooden tray with an iron frame, plain middle. The long rectangle in the middle: a menu row button, a long thin raised wooden plank with small iron caps at both ends, plain middle. The thin bar below it: an EMPTY progress bar groove, a dark recessed iron-rimmed slot. The thin bar at the bottom: the progress bar's FILL, a glowing lantern-gold bar with a lighter top edge, flat ends."
+}

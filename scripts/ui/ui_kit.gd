@@ -66,7 +66,10 @@ static func button(text: String, size: int, skin: String, min_size: Vector2) -> 
 		"disabled": [Color(0.08, 0.09, 0.08), Color(0.22, 0.22, 0.2)],
 	}
 	for state in looks:
-		b.add_theme_stylebox_override(state, box("%s_%s" % [skin, state], 10, looks[state][0], looks[state][1], 5, 4.0))
+		var s := box("%s_%s" % [skin, state], 10, looks[state][0], looks[state][1], 5, 4.0)
+		if skin == "menu_row":
+			s.content_margin_left = 16   # clear of the row's iron bracket
+		b.add_theme_stylebox_override(state, s)
 	b.add_theme_stylebox_override("hover_pressed", b.get_theme_stylebox("pressed"))
 	return b
 

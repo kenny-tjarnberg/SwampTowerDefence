@@ -193,7 +193,7 @@ func set_fog_view(on: bool) -> void:
 
 func _build_track() -> void:
 	_track = PanelContainer.new()
-	_track.add_theme_stylebox_override("panel", UiKit.box("track_panel", 14))
+	_track.add_theme_stylebox_override("panel", UiKit.box("track_panel", 14, UiKit.BG, UiKit.EDGE, 6, 15.0))
 	add_child(_track)
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 6)
@@ -271,7 +271,7 @@ func show_boss(on: bool, hp_frac: float) -> void:
 
 func _build_bar() -> void:
 	_build = PanelContainer.new()
-	_build.add_theme_stylebox_override("panel", UiKit.box("build_bar", 14))
+	_build.add_theme_stylebox_override("panel", UiKit.box("build_bar", 14, UiKit.BG, UiKit.EDGE, 6, 14.0))
 	add_child(_build)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 10)
@@ -305,7 +305,7 @@ func show_building(building: bool, kind: int, dust: int) -> void:
 
 func _build_menu() -> void:
 	_menu = PanelContainer.new()
-	_menu.add_theme_stylebox_override("panel", UiKit.box("menu_panel", 12))
+	_menu.add_theme_stylebox_override("panel", UiKit.box("menu_panel", 12, UiKit.BG, UiKit.EDGE, 6, 15.0))
 	_menu.visible = false
 	add_child(_menu)
 	_menu_box = VBoxContainer.new()

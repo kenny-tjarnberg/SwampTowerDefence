@@ -85,3 +85,11 @@ code, so the pulse is this art, only scaled, faded and swapped.
 | fog/fog_bank_*, fog_puff_*, fog_wisp_* | SwampGame art/props/raft/ (copied unchanged; moved and faded like its Bogbreath) |
 | life/frog_sit, frog_jump, heron_fly | SwampGame art/props/raft/ and art/props/hd/ (copied unchanged) |
 | life/ring_*, bubble_*, fish_*, splash_*, duckweed_*, leaf_*, glint_amber_s | SwampGame art/fx/murk_*.png (copied unchanged, murk_ prefix dropped) |
+
+## HUD (art/hud/)
+
+- 39 pieces named and sized exactly as listed in docs/hud_art.md on main; they drop into art/hud/ by file name.
+- Drawn by Gemini in 5 calls (panels, buttons, pressed buttons, icons, moon pips) over grey layout guides from tools/art/make_hud_guides.py; sources in art/source/hud/.
+- Cut by tools/art/make_hud.py: magenta keyed, each piece is the blob nearest its guide box, shrunk to its on-screen size (no rescale needed in Godot, use NEAREST or linear as for the rest of the UI).
+- Panels and bars are 9-slice: use the corner sizes from docs/hud_art.md.
+- `_hover` = the normal art brightened, `_disabled` = darkened and greyed (made in code from the Gemini art, nothing drawn).

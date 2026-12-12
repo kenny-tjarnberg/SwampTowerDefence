@@ -1,0 +1,11 @@
+{
+  "refs": [
+    "art/source/hud/hud_c_signs.png",
+    "art/source/hud/ref_screen_south.png"
+  ],
+  "prompt": "The FIRST reference image is a mock-up of a grim isometric pixel-art swamp tower defence game's HUD; the SECOND is the plain game screenshot. Draw the game DURING A NIGHT, at the same framing as the second image, keeping the game world the same, with an almost EMPTY, minimal HUD: ONLY one small hanging wooden sign at the top-left corner in the style of the first image's night sign, smaller, holding a row of 10 small night pips with the first lit and, under it, 4 small glowing window lamps; and two tiny wooden buttons at the top-right corner, pause and fast-forward. Remove every other piece of interface: no resource bar, no tower buttons, no start button, no text panels. In the world: it is night, the cabin windows glow, a few hunched drowned sailors shamble across the plank bridges towards the cabin, two small lantern-post towers stand lit on the islands, and one small round tower pop-up menu of three wooden slots (a lantern post, a bellows, a spike barricade) is open on an empty island tile near the middle, as if the player just clicked there. Crisp pixel art, bold dark outlines, no other text.",
+  "name": "hud/hud_simple_night",
+  "aspect": "16:9",
+  "style": "none",
+  "ref_max": 1280
+}

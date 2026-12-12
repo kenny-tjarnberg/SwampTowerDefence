@@ -1,0 +1,11 @@
+{
+  "name": "hud/hud_buttons_pressed",
+  "aspect": "16:9",
+  "style": "none",
+  "ref_max": 1376,
+  "refs": [
+    "art/source/ref_scrap_raft.png",
+    "art/source/hud/hud_buttons.png"
+  ],
+  "prompt": "The FIRST reference image is ONLY a style guide: do NOT draw it. Redraw the SECOND reference image exactly: the same six UI pieces at the same positions and sizes, the same pixel size, on the same flat magenta background. ONLY this change: the four BUTTONS (the wide START button top left, the small square button top middle, the square slot top right and the long row button in the middle) are now shown PRESSED DOWN / switched ON: each looks pushed in, its face a little darker and sunk inward, the light edge moved to the bottom and right with the shadow along the top and left, and a thin warm lantern-gold glowing rim around it. The two bars at the bottom stay exactly as they are. No text."
+}

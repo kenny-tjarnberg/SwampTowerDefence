@@ -1,0 +1,11 @@
+{
+  "name": "hud/hud_icons",
+  "aspect": "16:9",
+  "style": "none",
+  "ref_max": 1376,
+  "refs": [
+    "art/source/ref_scrap_raft.png",
+    "art/source/hud/guide_icons.png"
+  ],
+  "prompt": "The FIRST reference image is ONLY a style guide (a pixel-art log raft): do NOT draw the raft. Match its crisp chunky hand-placed pixels, bold dark brown-black outlines, light from the upper left. This is game UI for a grim, gloomy swamp tower defence game: dark wet weathered wood, dark iron fittings and rivets, a little green moss, warm lantern-gold highlights. Flat front-on view (NOT isometric) for all UI pieces. The SECOND reference image is a grey layout guide: REPAINT it. Every grey shape becomes exactly one UI piece filling exactly that shape and position, nothing outside it. Everything else stays perfectly flat solid magenta (#FF00FF). NO text, NO letters, NO numbers anywhere. Each grey square outline holds ONE small bold ICON, centred, filling most of the square, with a dark outline so it reads at tiny size (they are shown 24 to 40 px), on magenta (no square or frame drawn). Top row, left to right: 1) PAUSE: two thick vertical pale-wood bars; 2) FAST FORWARD: two pale-wood triangles pointing right; 3) GUIDE: a pale parchment question mark shape made of a hook and dot (no letters, just the symbol); 4) FOG: a grey-green swirl of fog; 5) a lit cabin WINDOW: a small square four-pane wooden window glowing warm gold from inside. Bottom row: 6) a small glass JAR of glowing green dust with a cork; 7) the BLOATED CAPTAIN's face: a swollen grey-green drowned sea captain with a dark captain's hat, milky dead eyes and a slack mouth; 8) a LANTERN POST: a crooked wooden pole with a hanging lit lantern; 9) a FOG BELLOWS: a leather bellows on a small wooden stand with a brass nozzle; 10) a SPIKE BARRICADE: crossed sharpened wooden stakes."
+}
