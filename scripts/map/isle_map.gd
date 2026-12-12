@@ -142,11 +142,10 @@ const DOCK_CELL := Vector2(128, 88)   # 2x art, drawn at half size
 const REEDS := preload("res://art/props/reeds.png")
 const CATTAILS := preload("res://art/props/cattails.png")
 const TUFT := preload("res://art/props/grass_tuft.png")
-## Ground tints by tile kind, over the main game's mossy ground.
-const GROUND_TINT := {
-	Tile.MUD: Color(0.62, 0.52, 0.42), Tile.REEDS: Color(0.85, 0.95, 0.8),
-	Tile.DRY: Color(1, 1, 1), Tile.BEACH: Color(1.0, 0.86, 0.6), Tile.CABIN: Color(1, 1, 1),
-}
+## No tints by tile kind: flat tinted squares of mud, reeds and beach looked pasted on
+## (owner: "what are the dark green squares? they dont fit in"). Every land tile shows
+## the main game's ground as painted; the reeds and the lanes tell the tiles apart.
+const GROUND_TINT := {}
 ## Night falls over the whole isle (the main game's art is painted in daylight).
 const NIGHT := Color(0.58, 0.64, 0.68)
 const DEEP_SHADE := Color(0.7, 0.75, 0.78)
