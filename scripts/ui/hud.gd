@@ -284,7 +284,7 @@ func _build_bar() -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 10)
 	_build.add_child(row)
-	for kind in [TowerTypes.Kind.LANTERN_POST]:
+	for kind in TowerTypes.Kind.values():
 		var col := VBoxContainer.new()
 		col.add_theme_constant_override("separation", 0)
 		row.add_child(col)
@@ -362,8 +362,8 @@ func open_tower(at: Vector2, t: Node2D, why_up: String, why_fork: String) -> voi
 	if not t is Tower:
 		return
 	var post := t as Tower
-	_menu_clear(TowerTypes.STAGE_NAMES[post.stage])
-	_menu_box.add_child(UiKit.label("Reach %.1f   ·   hits %d" % [post.reach(), int(post.stats.damage * Mods.post_damage)], 13, UiKit.DIM))
+	_menu_clear(TowerTypes.stage_name(post.kind, post.stage))
+	_menu_box.add_child(UiKit.label("Reach %.1f   ·   hits %d   ·   every %.1f s" % [post.reach(), int(post.stats.damage * Mods.post_damage), post.stats.every / Mods.post_speed], 13, UiKit.DIM))
 	if why_up == "fully upgraded":
 		_menu_box.add_child(UiKit.label("Fully upgraded", 13, UiKit.DIM))
 	else:
@@ -371,9 +371,9 @@ func open_tower(at: Vector2, t: Node2D, why_up: String, why_fork: String) -> voi
 		for alt in forks:
 			var next := TowerTypes.next_stage(post.stage, alt)
 			var why: String = why_fork if alt else why_up
-			var b := UiKit.button("  %s   %d" % [TowerTypes.STAGE_NAMES[next], TowerTypes.upgrade_cost(next)], 15,
+			var b := UiKit.button("  %s   %d" % [TowerTypes.stage_name(post.kind, next), TowerTypes.upgrade_cost(next)], 15,
 					"menu_row", Vector2(230, 40))
-			b.icon = UiKit.icon(load(TowerTypes.LANTERN[next].art), 1, 0, 30)
+			b.icon = UiKit.icon(TowerTypes.art(post.kind, next), 1, 0, 30)
 			b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 			b.disabled = why != ""
 			b.tooltip_text = why if why != "" else "Upgrade  [%s]" % ("Shift+U" if alt else "U")

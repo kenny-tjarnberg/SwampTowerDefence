@@ -104,7 +104,7 @@ static func icon(sheet: Texture2D, hframes: int, frame: int, tall: float, vframe
 
 
 static func tower_icon(_kind: int, tall: float) -> Texture2D:
-	return icon(load(TowerTypes.LANTERN[TowerTypes.Stage.T1].art), 1, 0, tall)
+	return icon(TowerTypes.art(_kind, TowerTypes.Stage.T1), 1, 0, tall)
 
 
 ## The game's text look (owner: "the text and stuff doesnt really fit into the new HUD

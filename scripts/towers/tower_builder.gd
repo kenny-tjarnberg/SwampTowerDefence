@@ -1,6 +1,6 @@
 class_name TowerBuilder
 extends RefCounted
-## Builds, upgrades and runs the Lantern Posts. The design doc's rule: build only on dry
+## Builds, upgrades and runs the towers. The design doc's rule: build only on dry
 ## ground that is lit (clear of fog), paying Glow Dust from the Stock.
 
 var isle: IsleMap
@@ -29,12 +29,8 @@ func tower_at(cell: Vector2i) -> Node2D:
 	return null
 
 
-func lantern_at(cell: Vector2i) -> Tower:
-	return tower_at(cell) as Tower
-
-
-## Why a post can't go here, or "" if it can.
-func why_not(cell: Vector2i, kind := TowerTypes.Kind.LANTERN_POST) -> String:
+## Why a tower can't go here, or "" if it can.
+func why_not(cell: Vector2i, kind := TowerTypes.Kind.CROW_ROOST) -> String:
 	if not fog.in_bounds(cell):
 		return "off the map"
 	var t := isle.tile_at(cell)
@@ -49,21 +45,21 @@ func why_not(cell: Vector2i, kind := TowerTypes.Kind.LANTERN_POST) -> String:
 	return ""
 
 
-func build(cell: Vector2i, kind := TowerTypes.Kind.LANTERN_POST) -> Node2D:
+func build(cell: Vector2i, kind := TowerTypes.Kind.CROW_ROOST) -> Node2D:
 	if why_not(cell, kind) != "":
 		return null
 	stock.pay(TowerTypes.cost(kind))
 	var lp := Tower.new()
 	parent.add_child(lp)
-	lp.setup(cell, isle, fog, pulse_layer)
+	lp.setup(cell, isle, fog, pulse_layer, kind)
 	towers.append(lp)
 	return lp
 
 
-## Why this tower can't go up a stage (`alt` takes the Burner fork at tier 3), or "".
+## Why this tower can't go up a stage (`alt` takes fork B at tier 3), or "".
 func why_not_upgrade(tower: Node2D, alt := false) -> String:
 	if not tower is Tower:
-		return "only Lantern Posts upgrade"
+		return "not a tower"
 	var next := TowerTypes.next_stage(tower.stage, alt)
 	if next < 0:
 		return "fully upgraded"

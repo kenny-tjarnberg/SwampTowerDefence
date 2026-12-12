@@ -6,16 +6,16 @@ extends RefCounted
 ## prototype picks, kept small so a Tide's picks add up to a style.
 
 const LIST := {
-	"cracked_lens": {"name": "Cracked Lens", "text": "Lantern Posts reach 20% further."},
-	"tallow_wicks": {"name": "Tallow Wicks", "text": "Lantern Posts pulse 20% faster."},
-	"brine_oil": {"name": "Brine Oil", "text": "Lantern Post pulses hurt 25% more."},
-	"glass_kit": {"name": "Glass Kit", "text": "Lantern Post upgrades cost 1 less Glow Dust."},
-	"storm_lamp": {"name": "Storm Lamp", "text": "Lantern Posts reach 10% further and pulse 10% faster."},
+	"cracked_lens": {"name": "Spyglass", "text": "Towers reach 20% further."},
+	"tallow_wicks": {"name": "Greased Winch", "text": "Towers strike 20% faster."},
+	"brine_oil": {"name": "Brine Oil", "text": "Towers hit 25% harder."},
+	"glass_kit": {"name": "Tool Roll", "text": "Tower upgrades cost 1 less Glow Dust."},
+	"storm_lamp": {"name": "Storm Charm", "text": "Towers reach 10% further and strike 10% faster."},
 	"salvage_hook": {"name": "Salvage Hook", "text": "Glow Dust dropped by the drowned is often doubled."},
 	"tide_chart": {"name": "Tide Chart", "text": "Every dawn pays 3 more Glow Dust."},
 	"keepers_oil": {"name": "Keeper's Oil", "text": "The cabin's light burns the fog back 50% harder."},
-	"cheap_glass": {"name": "Cheap Glass", "text": "Lantern Posts cost 1 less Glow Dust."},
-	"wide_wick": {"name": "Wide Wick", "text": "Lantern Posts burn the fog back 50% wider."},
+	"cheap_glass": {"name": "Driftwood", "text": "Towers cost 1 less Glow Dust."},
+	"wide_wick": {"name": "Bog Lamps", "text": "Towers keep the fog off 50% wider."},
 	"mud_pump": {"name": "Mud Pump", "text": "The drowned walk 10% slower everywhere."},
 	"spare_pane": {"name": "Spare Pane", "text": "Relight one dark cabin window now, and the fog rolls in 10% slower."},
 }

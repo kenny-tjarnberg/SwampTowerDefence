@@ -386,7 +386,7 @@ func _test_tide_loop() -> void:
 	_check(is_equal_approx(Mods.post_reach, 1.2), "the Cracked Lens adds 20% reach")
 	var sl := Stock.new()
 	Relics.apply("cheap_glass")
-	_check(TowerTypes.cost(TowerTypes.Kind.LANTERN_POST) == 3, "Cheap Glass makes Lantern Posts cheaper")
+	_check(TowerTypes.cost(TowerTypes.Kind.CROW_ROOST) == 2, "Driftwood makes towers cheaper")
 	Mods.relic_choices = 4
 	_check(Relics.offer(rng, []).size() == 4, "Second Sight offers 4 relics")
 	sl = null
@@ -628,50 +628,80 @@ func _test_towers() -> void:
 	_check(b.why_not(spot).begins_with("too foggy"), "no building in fog: only on lit ground")
 	fog.set_fog(spot, 0.0)
 	var t := b.build(spot)
-	_check(t != null and stock.dust == Stock.START - 4, "a Lantern Post costs 4 Glow Dust")
+	_check(t != null and t.kind == TowerTypes.Kind.CROW_ROOST and stock.dust == Stock.START - 3,
+			"a Crow Roost costs 3 Glow Dust")
 	_check(b.why_not(spot) == "already taken", "one tower per tile")
-	_check(TowerTypes.Kind.size() == 1, "the Lantern Post is the only tower (owner: the others didn't fit)")
+	_check(TowerTypes.Kind.size() == 3, "three towers: Crow Roost, Harpoon Stump, Witch Cauldron (owner's picks)")
 	_check(t.get_parent() == d and d.y_sort_enabled, "towers sort by depth with the drowned")
-	# the pulse hurts every drowned in reach at once, and nothing outside it
-	var near := d.spawn(EnemyTypes.Kind.BLOATED_SAILOR, Vector2i(17, 12))
+	# crows: the nearest drowned, the peck lands a moment later, then again 0.4 s on
+	var near := d.spawn(EnemyTypes.Kind.BLOATED_SAILOR, Vector2i(18, 12))
 	var near2 := d.spawn(EnemyTypes.Kind.BONE_CRAB, Vector2i(19, 10))
 	var far := d.spawn(EnemyTypes.Kind.BLOATED_SAILOR, Vector2i(12, 9))
 	var all: Array[Enemy] = [near, near2, far]
 	t.tick(0.01, all)
-	_check(near.hp < near.max_hp and near2.hp < near2.max_hp and far.hp == far.max_hp,
-			"a light pulse hits every drowned in reach, none beyond")
-	_check(pulses.get_child_count() == 1 and pulses.get_child(0) is Sprite2D,
-			"the pulse shows as the pulse art")
+	_check(near.hp == near.max_hp, "a crow is still in the air when it sets off")
+	t.tick(0.3, all)
+	_check(near.hp < near.max_hp and near2.hp == near2.max_hp and far.hp == far.max_hp,
+			"the crow pecks the nearest drowned only")
+	_check(pulses.get_child_count() > 0, "the crow and its hit show above the fog")
 	var hp := near.hp
-	t.tick(1.0, all)
-	_check(near.hp == hp, "the lantern waits between pulses")
-	t.tick(0.6, all)
-	_check(near.hp < hp, "and pulses again after 1.5 s")
-	# fog: shorter reach, and nothing hidden in Thick fog
-	_check(is_equal_approx(t.reach(), 3.0), "Lantern Post reaches 3 tiles in clear air")
-	fog.set_fog(spot, 1.0)
-	_check(is_equal_approx(t.reach(), 2.4), "Haze cuts its reach by 20%")
+	t.tick(0.05, all)
+	_check(near.hp == hp, "the roost waits between crows")
+	_check(is_equal_approx(t.reach(), 3.0), "a Crow Roost reaches 3 tiles")
 	fog.set_fog(spot, 2.0)
-	_check(is_equal_approx(t.reach(), 1.5), "Fog cuts its reach by half")
-	fog.set_fog(spot, 0.0)
-	fog.set_fog(Vector2i(17, 12), 3.0)
-	_check(not t.can_hit(near), "its light can't reach into Thick fog")
-	# its light burns the fog back around it
+	_check(is_equal_approx(t.reach(), 3.0), "crows fly over the fog: no shorter reach")
+	fog.set_fog(Vector2i(18, 12), 3.0)
+	_check(t.can_hit(near), "and they find drowned in Thick fog")
+	fog.set_fog(Vector2i(18, 12), 0.0)
 	fog.set_fog(spot, 2.0)
 	var before := fog.get_fog(spot)
 	fog.step(1.0)
-	_check(fog.get_fog(spot) < before, "a Lantern Post burns back the fog on its tile")
+	_check(fog.get_fog(spot) < before, "a tower keeps the fog off its own tile")
+	fog.set_fog(spot, 0.0)
 	# upgrades cost Glow Dust and follow the tiers, forking at tier 3
 	stock.dust = 0
 	_check(b.why_not_upgrade(t) == "needs 4 Glow Dust", "upgrades need Glow Dust")
 	stock.dust = 28
 	_check(b.upgrade(t) and t.stage == TowerTypes.Stage.T2 and stock.dust == 24, "tier 2 costs 4 Glow Dust")
-	_check(t.stats.damage > TowerTypes.LANTERN[TowerTypes.Stage.T1].damage, "tier 2 hits harder")
+	_check(t.stats.damage > TowerTypes.stats(t.kind, TowerTypes.Stage.T1).damage, "tier 2 hits harder")
 	_check(b.upgrade(t) and t.stage == TowerTypes.Stage.T3 and t.stats.range > 3.0, "tier 3 reaches further")
-	_check(b.upgrade(t, true) and t.stage == TowerTypes.Stage.BURNER and stock.dust == 9,
-			"tier 3 forks: Shift+U makes a Burner Lantern for 9 Glow Dust")
-	_check(fog.lights[-1].radius == 2.0, "the Burner burns the fog back further")
+	_check(b.upgrade(t, true) and t.stage == TowerTypes.Stage.FORK_B and stock.dust == 9,
+			"tier 3 forks: Shift+U makes a Raven Roost for 9 Glow Dust")
 	_check(b.why_not_upgrade(t) == "fully upgraded", "nothing past tier 4")
+	near.hp = near.max_hp
+	t.cooldown = 0.0
+	t.tick(0.01, all)
+	t.tick(0.3, all)
+	_check(near.slow_time > 0.0 and near.current_speed() < near.stats.speed * Mods.drowned_slow,
+			"Raven pecks slow the drowned")
+	# the harpoon: the toughest drowned in reach, a heavy hit
+	stock.dust = 30
+	var hs := b.build(Vector2i(19, 13), TowerTypes.Kind.HARPOON_STUMP)
+	_check(hs != null and stock.dust == 25, "a Harpoon Stump costs 5 Glow Dust")
+	var crab_hp := near2.hp
+	near.hp = near.max_hp
+	hs.tick(0.01, all)
+	hs.tick(0.2, all)
+	_check(near.max_hp - near.hp >= 99.99 and near2.hp == crab_hp,
+			"the harpoon hits the toughest drowned in reach, hard")
+	fog.set_fog(Vector2i(19, 13), 2.0)
+	_check(is_equal_approx(hs.reach(), 2.25), "the harpoon needs to see: fog halves its reach")
+	fog.set_fog(Vector2i(19, 13), 0.0)
+	# the cauldron: a splash that hurts and slows the whole group
+	var wc_cell := Vector2i(-1, -1)
+	for c in [Vector2i(20, 12), Vector2i(18, 11), Vector2i(20, 11), Vector2i(18, 13), Vector2i(20, 13), Vector2i(19, 11)]:
+		if b.why_not(c, TowerTypes.Kind.WITCH_CAULDRON) == "":
+			wc_cell = c
+			break
+	var wc := b.build(wc_cell, TowerTypes.Kind.WITCH_CAULDRON)
+	_check(wc != null and stock.dust == 21, "a Witch Cauldron costs 4 Glow Dust")
+	var g1 := d.spawn(EnemyTypes.Kind.BLOATED_SAILOR, wc_cell + Vector2i(2, 0))
+	var g2 := d.spawn(EnemyTypes.Kind.BLOATED_SAILOR, wc_cell + Vector2i(2, 0))
+	var group: Array[Enemy] = [g1, g2]
+	wc.tick(0.01, group)
+	wc.tick(0.6, group)
+	_check(g1.hp < g1.max_hp and g2.hp < g2.max_hp and g1.slow_time > 0.0 and g2.slow_time > 0.0,
+			"the sludge hurts and slows every drowned in the splash")
 	# the pay: Glow Dust for every drowned put down, and more at dawn
 	var rng := RandomNumberGenerator.new()
 	stock.dust = 0

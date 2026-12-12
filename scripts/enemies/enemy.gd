@@ -13,6 +13,11 @@ var kind: int
 var stats: Dictionary
 var max_hp := 1.0
 var hp := 1.0
+var slow := 0.0             ## tower slows (Raven crows, Cauldron sludge)
+var slow_time := 0.0
+var pin_time := 0.0         ## held in place (Chain harpoon)
+var poison_dps := 0.0       ## Hex Brew sludge
+var poison_time := 0.0
 var route: int
 var tile: Vector2i          # the tile it last stood in the middle of
 var next_tile: Vector2i     # where it is heading now
@@ -80,12 +85,42 @@ func current_speed() -> float:
 	var s: float = stats.speed * Mods.drowned_slow * (1.0 - EnemyTypes.FOG_SLOW[fog.level(c)])
 	if route == LanePaths.Route.WALK and lanes.isle.tile_at(c) == IsleMap.Tile.MUD:
 		s *= 1.0 - EnemyTypes.MUD_SLOW
+	if slow_time > 0.0:
+		s *= 1.0 - slow
+	if pin_time > 0.0:
+		s = 0.0
 	return s
+
+
+## Tower effects: slowed by `amount` (0-1) for `seconds`; the strongest one holds.
+func slow_for(amount: float, seconds: float) -> void:
+	if amount >= slow or slow_time <= 0.0:
+		slow = amount
+	slow_time = maxf(slow_time, seconds)
+
+
+func pin_for(seconds: float) -> void:
+	pin_time = maxf(pin_time, seconds)
+
+
+## Poison: `dps` damage a second for `seconds` (a new dose replaces a weaker one).
+func poison_for(dps: float, seconds: float) -> void:
+	poison_dps = maxf(poison_dps, dps)
+	poison_time = maxf(poison_time, seconds)
 
 
 func advance(delta: float) -> void:
 	if done:
 		return
+	slow_time -= delta
+	pin_time -= delta
+	if poison_time > 0.0:
+		poison_time -= delta
+		hit(poison_dps * delta, false)
+		if done:
+			return
+	else:
+		poison_dps = 0.0
 	_flash = maxf(_flash - delta, 0.0)
 	_bob += delta * 3.0
 	_step_time += delta
@@ -148,11 +183,12 @@ static func facing_for(grid_dir: Vector2) -> int:
 	return Facing.NE if s.x >= 0.0 else Facing.NW
 
 
-func hit(damage: float) -> void:
+func hit(damage: float, flash := true) -> void:
 	if done:
 		return
 	hp -= damage
-	_flash = 0.12
+	if flash:
+		_flash = 0.12
 	queue_redraw()
 	if hp <= 0.0:
 		done = true

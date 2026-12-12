@@ -55,7 +55,7 @@ var pulse_layer: Node2D
 var ghost: Sprite2D
 var range_ring: Sprite2D
 var building := false
-var build_kind := TowerTypes.Kind.LANTERN_POST
+var build_kind := TowerTypes.Kind.CROW_ROOST
 var selected: Node2D
 var _fog_sources: Array[Vector2i] = []
 var _home_zoom := 1.0
@@ -129,7 +129,7 @@ func _ready() -> void:
 	ghost.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	ghost.visible = false
 	pulse_layer.add_child(ghost)
-	_set_build_kind(TowerTypes.Kind.LANTERN_POST)
+	_set_build_kind(TowerTypes.Kind.CROW_ROOST)
 	range_ring = Sprite2D.new()  # art/fx/range_ring.png
 	range_ring.texture = preload("res://art/fx/range_ring.png")
 	range_ring.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
@@ -278,12 +278,15 @@ func _update_build_view() -> void:
 		ghost.modulate = Color(1, 1, 1, 0.7) if builder.why_not(cell, build_kind) == "" \
 				else Color(1, 0.4, 0.35, 0.5)
 	var shown: Tower = selected as Tower if selected != null and is_instance_valid(selected) else null
-	var ghost_ring := ghost.visible and build_kind == TowerTypes.Kind.LANTERN_POST
+	var ghost_ring := ghost.visible
 	if building:
 		shown = null
 	if ghost_ring:
 		range_ring.position = ghost.position
-		_size_ring(TowerTypes.LANTERN[TowerTypes.Stage.T1].range * Mods.post_reach * TowerTypes.FOG_RANGE[fog.level(cell)])
+		var r: float = TowerTypes.stats(build_kind, TowerTypes.Stage.T1).range * Mods.post_reach
+		if build_kind != TowerTypes.Kind.CROW_ROOST:   # crows fly over the fog
+			r *= TowerTypes.FOG_RANGE[fog.level(cell)]
+		_size_ring(r)
 	range_ring.visible = ghost_ring or shown != null
 	if shown != null:
 		range_ring.position = shown.position
@@ -310,7 +313,8 @@ func _click(cell: Vector2i) -> void:
 		hud.close_menu()
 		return
 	var whys := {}
-	whys[TowerTypes.Kind.LANTERN_POST] = builder.why_not(cell)
+	for k in TowerTypes.Kind.values():
+		whys[k] = builder.why_not(cell, k)
 	hud.open_build(get_viewport().get_mouse_position(), cell, whys)
 
 
@@ -334,11 +338,10 @@ func _set_build_kind(kind: int) -> void:
 	build_kind = kind as TowerTypes.Kind
 	ghost.hframes = 1
 	ghost.frame = 0
-	match kind:
-		TowerTypes.Kind.LANTERN_POST:
-			ghost.texture = preload("res://art/towers/lantern_post_1.png")
-			ghost.scale = Vector2.ONE * TowerTypes.LANTERN[TowerTypes.Stage.T1].height / 100.0  # art is 100 px tall
-			ghost.offset = Vector2(-ghost.texture.get_width() / 2.0, -ghost.texture.get_height() + Tower.FOOT_TO_CENTRE)
+	ghost.texture = TowerTypes.art(kind, TowerTypes.Stage.T1)
+	var k: float = TowerTypes.stats(kind, TowerTypes.Stage.T1).height / ghost.texture.get_height()
+	ghost.scale = Vector2(k, k)
+	ghost.offset = Vector2(-ghost.texture.get_width() / 2.0, -ghost.texture.get_height() + Tower.FOOT_TO_CENTRE / k)
 
 
 func _toggle_build(kind: int) -> void:
@@ -352,7 +355,7 @@ func _toggle_build(kind: int) -> void:
 func _upgrade(alt: bool) -> void:
 	var t: Node2D = selected if selected != null and is_instance_valid(selected) else builder.tower_at(_mouse_cell())
 	if t == null:
-		_say("Click a Lantern Post first")
+		_say("Click a tower first")
 		return
 	var why := builder.why_not_upgrade(t, alt)
 	if why != "":
@@ -360,7 +363,7 @@ func _upgrade(alt: bool) -> void:
 		return
 	builder.upgrade(t, alt)
 	selected = t
-	_say("Upgraded to " + TowerTypes.STAGE_NAMES[t.stage])
+	_say("Upgraded to " + TowerTypes.stage_name(t.kind, t.stage))
 
 
 func _cancel() -> void:
@@ -452,8 +455,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			hud.set_fog_view(fog_view)
 		KEY_H:
 			_show_guide(not guide_panel.visible)
-		KEY_1:
-			_toggle_build(TowerTypes.Kind.LANTERN_POST)
+		KEY_1, KEY_2, KEY_3:
+			_toggle_build(event.keycode - KEY_1)
 		KEY_ESCAPE:
 			_cancel()
 		KEY_U:
@@ -733,10 +736,11 @@ func _read_cmdline() -> void:
 				lose_screen.show_lore()).call_deferred()
 		elif a == "--guide":
 			_show_guide.call_deferred(true)
-		elif a == "--towers":  # a Lantern Post by each bridge, for previews
+		elif a == "--towers":  # one of each kind by the bridges, for previews
 			stock.dust = 99
-			for c in [Vector2i(19, 12), Vector2i(13, 15), Vector2i(28, 9), Vector2i(3, 20)]:
-				builder.build(c)
+			var spots := [Vector2i(19, 12), Vector2i(13, 15), Vector2i(28, 9), Vector2i(3, 20)]
+			for i in spots.size():
+				builder.build(spots[i], i % 3)
 			stock.dust = Stock.START
 		elif a.begins_with("--menu="):  # the tile menu at a grid cell, for previews
 			var p := a.trim_prefix("--menu=").split(",")
@@ -748,7 +752,8 @@ func _read_cmdline() -> void:
 					hud.open_tower(Vector2(700, 380), t, builder.why_not_upgrade(t), builder.why_not_upgrade(t, true))
 				else:
 					var whys := {}
-					whys[TowerTypes.Kind.LANTERN_POST] = builder.why_not(cell)
+					for k in TowerTypes.Kind.values():
+						whys[k] = builder.why_not(cell, k)
 					hud.open_build(Vector2(700, 380), cell, whys)).call_deferred()
 		elif a == "--night":
 			director.start_night()

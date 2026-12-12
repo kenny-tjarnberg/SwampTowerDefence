@@ -5,11 +5,11 @@ extends RefCounted
 ## then Lore.apply_bought() and each relic picked at dawn add to it.
 ## (Static, so the code that reads them needs no wiring.)
 
-static var post_reach := 1.0        ## Lantern Post reach
-static var post_speed := 1.0        ## Lantern Post pulses per second
+static var post_reach := 1.0        ## tower reach
+static var post_speed := 1.0        ## tower shots per second
 static var post_damage := 1.0
-static var post_burn := 1.0         ## how far a Lantern Post burns the fog back
-static var post_discount := 0       ## Glow Dust off every Lantern Post
+static var post_burn := 1.0         ## how far a tower keeps the fog off
+static var post_discount := 0       ## Glow Dust off every tower
 static var upgrade_discount := 0    ## Glow Dust off every upgrade
 static var kill_bonus := 0.0        ## chance a put-down drowned pays 1 more Glow Dust
 static var dawn_dust := 0           ## extra Glow Dust every dawn

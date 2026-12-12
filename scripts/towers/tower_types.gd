@@ -1,43 +1,106 @@
 class_name TowerTypes
-## Tower numbers. First pass from the design doc ("First-pass numbers"); values marked
-## "pick" are prototype choices, listed in docs/numbers.md.
+## Tower numbers. Owner (from the concept sheet): the Crow Roost (fast chip damage), the
+## Harpoon Stump (one heavy shot, good on the boss) and the Witch Cauldron (lobs bog
+## sludge at groups). Every number here is a prototype pick, to be tuned.
 
-## The one tower (owner: "just keep the current lantern tower, the other needs to go").
-enum Kind { LANTERN_POST }
+enum Kind { CROW_ROOST, HARPOON_STUMP, WITCH_CAULDRON }
 
-const KIND_NAMES := {Kind.LANTERN_POST: "Lantern Post"}
-## Glow Dust to build one (pick).
-const COSTS := {Kind.LANTERN_POST: 4}
+const KIND_NAMES := {Kind.CROW_ROOST: "Crow Roost", Kind.HARPOON_STUMP: "Harpoon Stump",
+		Kind.WITCH_CAULDRON: "Witch Cauldron"}
+## Glow Dust to build one.
+const COSTS := {Kind.CROW_ROOST: 3, Kind.HARPOON_STUMP: 5, Kind.WITCH_CAULDRON: 4}
 
-## Lantern Post stages: 1, 2, 3, then tier 4 down one of two paths.
-enum Stage { T1, T2, T3, LENS, BURNER }
+## Stages: 1, 2, 3, then tier 4 down one of two forks (A = U, B = Shift+U).
+enum Stage { T1, T2, T3, FORK_A, FORK_B }
 
-## Light towers lose range in fog and can't fire into Thick fog (design doc fog table).
+## Towers that need to see lose range in fog and can't hit into Thick fog (design doc fog
+## table). Crows fly over it and ignore it.
 const FOG_RANGE := [1.0, 0.8, 0.5, 0.5]
 
-## Glow Dust to reach each stage (picks; the doc's 2 / 4 / 6 Scrap, now in Glow Dust).
-const UPGRADE_COST := {Stage.T2: 4, Stage.T3: 6, Stage.LENS: 9, Stage.BURNER: 9}
+## Glow Dust to reach each stage.
+const UPGRADE_COST := {Stage.T2: 4, Stage.T3: 6, Stage.FORK_A: 9, Stage.FORK_B: 9}
 
-## Per stage: range in tiles, damage per pulse, seconds between pulses, fog it burns
-## around itself (tiles), height on screen in px (owner: Charlie-sized up to a bit
-## taller, well under the cabin; Charlie is 40, the cabin about 140), art. Doc: range 3, 10 dmg/s, clears fog radius 1; each tier
-## +30% damage or range. One pulse every 1.5 s of 15 damage = 10 dmg/s (pick).
-const LANTERN := {
-	Stage.T1: {"range": 3.0, "damage": 15.0, "every": 1.5, "burn": 1.0, "height": 44.0,
-		"art": "res://art/towers/lantern_post_1.png"},
-	Stage.T2: {"range": 3.0, "damage": 19.5, "every": 1.5, "burn": 1.0, "height": 50.0,
-		"art": "res://art/towers/lantern_post_2.png"},
-	Stage.T3: {"range": 3.9, "damage": 19.5, "every": 1.5, "burn": 1.0, "height": 56.0,
-		"art": "res://art/towers/lantern_post_3.png"},
-	# Lighthouse Lens: reaches far (pick: +30% range again)
-	Stage.LENS: {"range": 5.1, "damage": 19.5, "every": 1.5, "burn": 1.0, "height": 62.0,
-		"art": "res://art/towers/lantern_post_lens.png"},
-	# Burner Lantern: hits hard and burns the fog back further (pick)
-	Stage.BURNER: {"range": 3.9, "damage": 25.4, "every": 1.5, "burn": 2.0, "height": 54.0,
-		"art": "res://art/towers/lantern_post_burner.png"},
+## Per kind and stage. range (tiles), damage (per hit), every (seconds between shots),
+## height (px on screen), art; and the extras each kind's shots use:
+##   targets: crows sent at once      slow/slow_time: how much and how long a hit slows
+##   pierce:  the harpoon hits all in its line      pin: seconds a hit holds them still
+##   splash:  sludge radius (tiles)    poison/poison_time: damage a second, and for how long
+## Art: stand-ins from the map's props until the art thread's sprites land; the file
+## names under art/towers/ that replace them are listed in docs/tower_art.md.
+const STATS := {
+	Kind.CROW_ROOST: {   # 20 damage a second at one target (8 every 0.4 s)
+		Stage.T1: {"range": 3.0, "damage": 8.0, "every": 0.4, "height": 62.0, "art": "crow_roost_1"},
+		Stage.T2: {"range": 3.0, "damage": 10.0, "every": 0.4, "height": 66.0, "art": "crow_roost_2"},
+		Stage.T3: {"range": 3.6, "damage": 10.0, "every": 0.4, "height": 70.0, "art": "crow_roost_3"},
+		# Murder: two crows at once, at two drowned
+		Stage.FORK_A: {"range": 3.6, "damage": 11.0, "every": 0.4, "targets": 2, "height": 74.0,
+				"art": "crow_roost_murder"},
+		# Raven: harder pecks, and a pecked drowned walks 20% slower for 1.5 s
+		Stage.FORK_B: {"range": 3.6, "damage": 15.0, "every": 0.4, "slow": 0.2, "slow_time": 1.5,
+				"height": 74.0, "art": "crow_roost_raven"},
+	},
+	Kind.HARPOON_STUMP: {   # one heavy shot at the toughest drowned in reach
+		Stage.T1: {"range": 4.5, "damage": 100.0, "every": 2.5, "height": 40.0, "art": "harpoon_stump_1"},
+		Stage.T2: {"range": 4.5, "damage": 130.0, "every": 2.5, "height": 44.0, "art": "harpoon_stump_2"},
+		Stage.T3: {"range": 5.2, "damage": 130.0, "every": 2.5, "height": 48.0, "art": "harpoon_stump_3"},
+		# Whaler: the harpoon goes through every drowned in its line
+		Stage.FORK_A: {"range": 5.8, "damage": 160.0, "every": 2.5, "pierce": true, "height": 52.0,
+				"art": "harpoon_stump_whaler"},
+		# Chain: the harpoon holds its target still for 1.5 s
+		Stage.FORK_B: {"range": 5.2, "damage": 170.0, "every": 2.5, "pin": 1.5, "height": 52.0,
+				"art": "harpoon_stump_chain"},
+	},
+	Kind.WITCH_CAULDRON: {   # a glob of sludge onto the thickest group: hurts and slows them all
+		Stage.T1: {"range": 3.5, "damage": 32.0, "every": 2.0, "splash": 1.2, "slow": 0.3, "slow_time": 3.0,
+				"height": 46.0, "art": "witch_cauldron_1"},
+		Stage.T2: {"range": 3.5, "damage": 40.0, "every": 2.0, "splash": 1.2, "slow": 0.3, "slow_time": 3.0,
+				"height": 50.0, "art": "witch_cauldron_2"},
+		Stage.T3: {"range": 4.0, "damage": 40.0, "every": 2.0, "splash": 1.2, "slow": 0.3, "slow_time": 3.0,
+				"height": 54.0, "art": "witch_cauldron_3"},
+		# Brimming: a bigger splash
+		Stage.FORK_A: {"range": 4.0, "damage": 48.0, "every": 2.0, "splash": 1.8, "slow": 0.35,
+				"slow_time": 3.0, "height": 58.0, "art": "witch_cauldron_brimming"},
+		# Hex Brew: the sludge poisons, 12 damage a second for 4 s
+		Stage.FORK_B: {"range": 4.0, "damage": 44.0, "every": 2.0, "splash": 1.2, "slow": 0.3,
+				"slow_time": 3.0, "poison": 12.0, "poison_time": 4.0, "height": 58.0,
+				"art": "witch_cauldron_hex"},
+	},
 }
 
-## The stage an upgrade leads to. Tier 3 forks: `alt` picks the Burner instead of the Lens.
+## Until the art lands, each kind stands in with a picture from the map (all credited).
+const STAND_IN := {
+	Kind.CROW_ROOST: "res://art/props/dead_snag.png",
+	Kind.HARPOON_STUMP: "res://art/props/rotten_stump.png",
+	Kind.WITCH_CAULDRON: "res://art/towers/lantern_post_burner.png",
+}
+
+const STAGE_NAMES := {
+	Kind.CROW_ROOST: {Stage.T1: "Crow Roost", Stage.T2: "Crow Roost II", Stage.T3: "Crow Roost III",
+			Stage.FORK_A: "Murder of Crows", Stage.FORK_B: "Raven Roost"},
+	Kind.HARPOON_STUMP: {Stage.T1: "Harpoon Stump", Stage.T2: "Harpoon Stump II", Stage.T3: "Harpoon Stump III",
+			Stage.FORK_A: "Whaler's Stump", Stage.FORK_B: "Chain Harpoon"},
+	Kind.WITCH_CAULDRON: {Stage.T1: "Witch Cauldron", Stage.T2: "Witch Cauldron II",
+			Stage.T3: "Witch Cauldron III", Stage.FORK_A: "Brimming Cauldron", Stage.FORK_B: "Hex Brew"},
+}
+
+
+static func stats(kind: int, stage: int) -> Dictionary:
+	return STATS[kind][stage]
+
+
+## The picture for a stage: the drawn art if it is in, else the stand-in.
+static func art(kind: int, stage: int) -> Texture2D:
+	var path := "res://art/towers/%s.png" % STATS[kind][stage].art
+	if ResourceLoader.exists(path):
+		return load(path)
+	return load(STAND_IN[kind])
+
+
+static func stage_name(kind: int, stage: int) -> String:
+	return STAGE_NAMES[kind][stage]
+
+
+## The stage an upgrade leads to. Tier 3 forks: `alt` takes fork B.
 static func next_stage(stage: int, alt := false) -> int:
 	match stage:
 		Stage.T1:
@@ -45,22 +108,13 @@ static func next_stage(stage: int, alt := false) -> int:
 		Stage.T2:
 			return Stage.T3
 		Stage.T3:
-			return Stage.BURNER if alt else Stage.LENS
+			return Stage.FORK_B if alt else Stage.FORK_A
 	return -1
-
-
-const STAGE_NAMES := {
-	Stage.T1: "Lantern Post", Stage.T2: "Lantern Post II", Stage.T3: "Lantern Post III",
-	Stage.LENS: "Lighthouse Lens", Stage.BURNER: "Burner Lantern",
-}
 
 
 ## What it costs to build, after this Tide's relics.
 static func cost(kind: int) -> int:
-	var c: int = COSTS[kind]
-	if kind == Kind.LANTERN_POST:
-		c -= Mods.post_discount
-	return maxi(1, c)
+	return maxi(1, int(COSTS[kind]) - Mods.post_discount)
 
 
 ## What it costs to reach `stage`, after this Tide's Lore.

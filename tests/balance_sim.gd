@@ -1,7 +1,7 @@
 extends SceneTree
 ## Plays Tides by itself, headless, to check the pacing (owner: get rushed, kill a few,
 ## lose, grow stronger). A simple player: at each dusk it spends all its Glow Dust on
-## Lantern Posts nearest the cabin, then upgrades them. Prints the night each Tide was
+## towers (Crow Roosts, a Harpoon Stump for the Captain, Cauldrons) nearest the cabin, then upgrades them. Prints the night each Tide was
 ## lost on, the game time it took and the Marks it paid.
 ##   godot --headless --path . --script res://tests/balance_sim.gd -- [--lore=a,b] [--verbose]
 ## One Tide a run is the honest one: the towers of a Tide before are only freed at the
@@ -92,9 +92,13 @@ func _tick() -> void:
 
 func _spend() -> void:
 	var b: TowerBuilder = _scene.builder
+	# a mix, in this order round the cabin: crows, sludge, crows, a harpoon
+	var mix := [TowerTypes.Kind.CROW_ROOST, TowerTypes.Kind.WITCH_CAULDRON, TowerTypes.Kind.CROW_ROOST,
+			TowerTypes.Kind.HARPOON_STUMP]
 	for cell in _spots:
-		if b.why_not(cell) == "":
-			b.build(cell)
+		var k: int = mix[b.towers.size() % mix.size()]
+		if b.why_not(cell, k) == "":
+			b.build(cell, k)
 	for t in b.towers:
 		if t is Tower and b.why_not_upgrade(t) == "":
 			b.upgrade(t)

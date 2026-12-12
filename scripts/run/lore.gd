@@ -14,16 +14,16 @@ const MARKS_FOR_WIN := 15
 ## Marks for putting each kind down (paid the moment it falls).
 const KILL_MARKS := {EnemyTypes.Kind.BLOATED_SAILOR: 1, EnemyTypes.Kind.BONE_CRAB: 1, EnemyTypes.Kind.BLOATED_CAPTAIN: 8}
 
-const BRANCHES := ["Light", "Hearth", "Bog"]
+const BRANCHES := ["Craft", "Hearth", "Bog"]
 const STEPS := [
-	{"id": "long_post", "branch": 0, "name": "Polished Glass", "cost": 8,
-			"text": "Lantern Posts reach 1 tile further."},
-	{"id": "keeper_stride", "branch": 0, "name": "Glassblower", "cost": 18,
-			"text": "Lantern Post upgrades cost 1 less Glow Dust."},
-	{"id": "tallow_store", "branch": 0, "name": "Tallow Store", "cost": 32,
-			"text": "Lantern Posts pulse 15% faster."},
-	{"id": "keeper_flame", "branch": 0, "name": "Keeper's Flame", "cost": 50,
-			"text": "Lantern Post pulses hurt 25% more."},
+	{"id": "long_post", "branch": 0, "name": "Long Sight", "cost": 8,
+			"text": "Towers reach 1 tile further."},
+	{"id": "keeper_stride", "branch": 0, "name": "Whittler", "cost": 18,
+			"text": "Tower upgrades cost 1 less Glow Dust."},
+	{"id": "tallow_store", "branch": 0, "name": "Quick Hands", "cost": 32,
+			"text": "Towers strike 15% faster."},
+	{"id": "keeper_flame", "branch": 0, "name": "Keeper's Spite", "cost": 50,
+			"text": "Towers hit 25% harder."},
 	{"id": "spare_planks", "branch": 1, "name": "Glow Jar", "cost": 8,
 			"text": "Every Tide starts with 4 more Glow Dust."},
 	{"id": "salt_wreck", "branch": 1, "name": "Early Light", "cost": 18,
