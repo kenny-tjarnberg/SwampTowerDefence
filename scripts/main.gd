@@ -41,6 +41,7 @@ var debug_layer: Node2D
 var cam: Camera2D
 var ui: CanvasLayer
 var top_bar: HBoxContainer
+var _bar_strip: PanelContainer
 var _bar_counts := {}
 var _bar_wind: Label
 var _home_zoom := 1.0
@@ -155,6 +156,8 @@ func _ready() -> void:
 	reset_demo_fog()
 	_read_cmdline()
 	_open_big_window()
+	get_viewport().size_changed.connect(_layout_ui)
+	_layout_ui()
 
 
 func _make_label(pos: Vector2, font_size: int) -> Label:
@@ -670,6 +673,7 @@ const BAR_ICONS := {
 
 func _build_top_bar() -> void:
 	var strip := PanelContainer.new()
+	_bar_strip = strip
 	var style := StyleBoxFlat.new()
 	style.bg_color = Color(0.04, 0.07, 0.07, 0.82)
 	style.border_color = Color(0.32, 0.27, 0.19, 0.9)
@@ -729,6 +733,16 @@ func _update_top_bar() -> void:
 ## view is stretched to fill it (canvas_items), so everything grows. Screenshots keep
 ## the plain size so they stay comparable.
 func _open_big_window() -> void:
+	# a wider or taller window shows more of the bog instead of grey bars at the sides
+	get_tree().root.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_EXPAND
 	if DisplayServer.get_name() == "headless" or _shot_path != "":
 		return
 	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_MAXIMIZED)
+
+
+## Keeps the side text and the resource bar at the screen's edges when the window's
+## shape changes (the view widens instead of showing bars).
+func _layout_ui() -> void:
+	var vs := get_viewport_rect().size
+	hud.position.x = vs.x - HUD_W
+	_bar_strip.size = Vector2(vs.x, BAR_H)

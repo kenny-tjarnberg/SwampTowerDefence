@@ -149,6 +149,9 @@ const GROUND_TINT := {
 }
 ## Night falls over the whole isle (the main game's art is painted in daylight).
 const NIGHT := Color(0.58, 0.64, 0.68)
+const DEEP_SHADE := Color(0.7, 0.75, 0.78)
+## How far the open water runs past the map, in px (well past the widest zoom-out).
+const SEA_MARGIN := 4000.0
 
 
 var _plants: Node2D
@@ -179,6 +182,16 @@ func shore_mask(c: Vector2i) -> int:
 func _draw() -> void:
 	# water first, a step below the land, the main game's water picture laid by screen position
 	var wsize := Vector2(WATER.get_size())
+	# open water far past the map on every side, so no screen edge ever shows bare
+	# background at any zoom or pan (owner: "add water to fill the screen"); the
+	# picture is laid by screen position, so it joins the map's own water seamlessly
+	var sea := bounds_px().grow(SEA_MARGIN)
+	var sea_pts := PackedVector2Array([sea.position, Vector2(sea.end.x, sea.position.y), sea.end,
+			Vector2(sea.position.x, sea.end.y)])
+	var sea_uv := PackedVector2Array()
+	for p in sea_pts:
+		sea_uv.append(p / wsize)
+	draw_colored_polygon(sea_pts, DEEP_SHADE, sea_uv, WATER)
 	for y in HEIGHT:
 		for x in WIDTH:
 			var c := Vector2i(x, y)
@@ -187,7 +200,7 @@ func _draw() -> void:
 				var uv := PackedVector2Array()
 				for p in d:
 					uv.append(p / wsize)
-				var shade := Color(0.85, 0.95, 0.95) if tile_at(c) == Tile.CHANNEL else Color(0.7, 0.75, 0.78)
+				var shade := Color(0.85, 0.95, 0.95) if tile_at(c) == Tile.CHANNEL else DEEP_SHADE
 				draw_colored_polygon(d, shade, uv, WATER)
 	# then land, back to front, each with its earth bank where it meets water
 	for s in WIDTH + HEIGHT - 1:
