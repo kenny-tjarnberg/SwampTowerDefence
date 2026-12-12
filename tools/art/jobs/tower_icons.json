@@ -1,0 +1,10 @@
+{
+  "name": "towers/tower_icons",
+  "aspect": "4:3",
+  "style": "none",
+  "ref_max": 1376,
+  "refs": [
+    "art/source/concepts/tower_concepts.png"
+  ],
+  "prompt": "The reference image shows tower designs and the pixel-art style to copy: crisp chunky hand-placed pixels, bold dark outlines, light from the upper left, muted dark swamp colours. No purple or pink anywhere. A SPRITE SHEET arranged in a strict invisible grid of 5 columns x 3 rows, each item centred in its own grid cell with wide empty gaps, on perfectly flat solid magenta (#FF00FF), no grid lines, no frames, no backgrounds behind the items. ROW 1, three small bold ICONS that read clearly at 40 px, each a simplified close-up with a thick dark outline: 1 the CROW ROOST (a little dead tree with two black crows), 2 the HARPOON STUMP (a rusty harpoon gun on a stump, harpoon pointing up-right), 3 the WITCH CAULDRON (an iron pot of bubbling toxic green sludge on a small fire). Cells 4 and 5 of row 1 stay empty. ROWS 2 and 3: the DIGITS 0 1 2 3 4 (row 2) and 5 6 7 8 9 (row 3), one per cell, big bold chunky pixel-art numerals in pale bone-white with a thick dark brown-black outline, all the same height and style, like carved bone. These ten digits are the only text allowed."
+}

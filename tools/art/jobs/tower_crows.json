@@ -1,0 +1,8 @@
+{
+  "name": "towers/crows",
+  "aspect": "16:9",
+  "style": "none",
+  "ref_max": 1376,
+  "refs": ["art/source/towers/concept_crow_roost.png"],
+  "prompt": "The reference image shows black crows perched on a dead tree, in the exact pixel-art style to copy: crisp chunky hand-placed pixels, bold dark outlines, light from the upper left. Draw a SPRITE SHEET of exactly 18 black crows, all the SAME crow at the SAME size, each about 120 px tall, in 3 neat rows of 6, evenly spaced, every crow separate on flat solid magenta (#FF00FF). NO branches, NO tree, NO text. Glossy black and blue-black feathers, pale glinting eyes, grey beak. ROW 1, perched IDLE poses, all side view facing right, feet at the bottom: 1 sitting still; 2 head turned back over its shoulder; 3 feathers puffed up, ruffling; 4 beak wide open, cawing; 5 head tilted down, preening its chest; 6 shifting, one foot raised. ROW 2, perched ATTACK poses facing right: 1 crouched low, about to jump; 2 wings half raised; 3 wings fully raised above its back; 4 leaping up and forward, wings spread, feet dangling; 5 landing, wings up and spread, feet reaching down; 6 folding its wings. ROW 3, FLYING to the right, seen from the side: frames 1 to 4 a smooth wing-flap cycle (wings up, wings level, wings down, wings level), then 5 gliding with wings spread and 6 diving with wings swept back. No purple or pink anywhere."
+}

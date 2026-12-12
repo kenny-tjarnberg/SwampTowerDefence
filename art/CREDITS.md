@@ -99,3 +99,27 @@ code, so the pulse is this art, only scaled, faded and swapped.
 | File | Source |
 |---|---|
 | im_fell_english.ttf, im_fell_english_italic.ttf | SwampGame art/ui/fonts/ (copied unchanged). IM Fell English by Igino Marini, SIL Open Font License (OFL_IM_Fell.txt). |
+## Animated towers (art/towers/, art/fx/, art/hud/)
+
+The owner picked three towers from the concept sheet: Crow Roost, Harpoon Stump and Witch Cauldron.
+Gemini drew the bodies and the moving parts as separate sheets (art/source/towers/). The cutter
+scripts only scale, mirror, tint and place those parts frame by frame: crows on branches, the gun
+on its stump with the harpoon sliding along the barrel, and bubbles, steam, fire and the ladle on
+the pot. Nothing is drawn in code.
+
+- Frames are 192x192 with the footing centre at (96, 184). Show them at about 0.47 scale: the crow
+  tree is 150 px in the frame and about 70 px on screen.
+- `crow_roost_{base,murder,raven}.png`: row 0 is the idle (6 frames), row 1 the attack (6 frames).
+  The attacking crow leaves its branch on frame 3 and is gone for frames 4 and 5, so spawn the shot
+  (`fx/crow_flight.png`) on frame 3.
+- `harpoon_stump_{base,whaler,chain}.png`: 8 columns. Rows 0 to 3 are the idle (4 frames, padded) for
+  SE, SW, NW and NE. Rows 4 to 7 are the attack (8 frames) in the same facing order. The shot leaves
+  on frame 3 (muzzle smoke). The shots are `fx/harpoon_bolt[_whaler|_chain].png`.
+- `witch_cauldron_{base,brimming,hex}.png`: row 0 is the idle (6 frames), row 1 the attack (6 frames).
+  The glob leaves the ladle on frame 3, so spawn `fx/sludge_glob.png` there.
+- fx: `crow_flight` (4 frames, 48x48), `feather_puff` (4 frames, 48x48), `harpoon_impact` (4 frames,
+  64x64), `sludge_glob` (4 frames, 32x32), `sludge_splash` (6 frames, 128x64, flat) and `sludge_splat`
+  (96x48). These are drawn at their cell size.
+- hud: `icon_tower_*.png` (40x40) and `digits_bone.png` (0 to 9, each 14x20).
+- Scripts: make_crow_roost.py, make_harpoon_stump.py, make_witch_cauldron.py, make_tower_fx.py,
+  make_tower_guides.py and tower_kit.py. preview_towers.py makes preview/towers_animated.gif.

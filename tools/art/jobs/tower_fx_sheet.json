@@ -1,0 +1,10 @@
+{
+  "name": "towers/fx_sheet",
+  "aspect": "4:3",
+  "style": "none",
+  "ref_max": 1376,
+  "refs": [
+    "art/source/towers/crows.png"
+  ],
+  "prompt": "The reference image only shows the pixel-art style to match (do NOT draw crows). Crisp chunky hand-placed pixel art with bold dark outlines, light from the upper left, matching the style of the reference. No purple or pink anywhere. NO text, NO labels, NO grid lines. A SPRITE SHEET of game effect animation frames for a grim swamp tower defence game, arranged in a strict invisible grid of 4 columns x 3 rows, each frame centred in its own grid cell with wide empty gaps, on perfectly flat solid magenta (#FF00FF). ROW 1, FEATHER PUFF (a crow hits an enemy), 4 frames: 1 a tight burst of black feathers, 2 the feathers spreading out, 3 feathers drifting wider apart, 4 just a few black feathers falling. ROW 2, HARPOON IMPACT, 4 frames: 1 a sharp bright hit spark with splinters and a splash of dark swamp water, 2 the splash and splinters flying outwards, 3 droplets and splinters falling, 4 a few last droplets. ROW 3, MUZZLE SMOKE from a harpoon gun, 3 frames, then the 4th cell empty: 1 a bright puff of grey smoke with a few orange sparks, 2 a bigger grey smoke cloud, 3 a faint thin wisp of grey smoke."
+}

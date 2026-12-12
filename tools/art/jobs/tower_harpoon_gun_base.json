@@ -1,0 +1,11 @@
+{
+  "name": "towers/harpoon_gun_base",
+  "aspect": "21:9",
+  "style": "none",
+  "ref_max": 1584,
+  "refs": [
+    "art/source/towers/concept_harpoon_stump.png",
+    "art/source/towers/guide_harpoon.png"
+  ],
+  "prompt": "The FIRST reference image is the approved design of a harpoon tower for a grim swamp tower defence game. Copy its exact pixel-art style: crisp chunky hand-placed pixels, bold dark brown-black outlines, light from the upper left, muted dark wet weathered colours. No purple or pink anywhere. NO text, NO labels. Draw ONLY its launcher, as an old rusty WHALING HARPOON GUN: a short iron barrel on a swivel bracket with a wooden crank wheel on its side and a coiled rope, firing a plain iron harpoon with a barbed tip and a rope tied to its tail, without the stump. The SECOND reference image is a layout guide on magenta: REPAINT it as a SPRITE SHEET of 14 frames of the SAME launcher, 7 columns x 2 rows, each launcher exactly on its grey shapes: the grey block at the bottom is its iron swivel bracket, the wide grey bar is the gun body, the dark grey line is the harpoon (where there is no dark line there is NO harpoon). Top row aims DOWN-RIGHT (south-east), bottom row aims UP-RIGHT (north-east), both in isometric three-quarter view from above. Columns, the same in both rows: 1 REST: loaded, harpoon in the barrel, crank handle up. 2 REST B: the same but the crank handle hangs down and the rope sways the other way. 3 CRANKED: the crank wheel turned, the gun drawn back and tense, rope taut. 4 FIRE: the harpoon has just left: a burst of grey smoke and sparks at the muzzle, the gun kicked back. 5 EMPTY: no harpoon, a wisp of smoke, the rope paying out of the barrel. 6 RELOAD: a new harpoon only half slid into the back of the barrel. 7 READY: loaded again, crank handle up. Every frame the same size and position; everything else stays perfectly flat solid magenta (#FF00FF), no grid lines."
+}

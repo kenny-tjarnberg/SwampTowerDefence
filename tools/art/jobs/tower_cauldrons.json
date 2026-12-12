@@ -1,0 +1,10 @@
+{
+  "name": "towers/cauldrons",
+  "aspect": "16:9",
+  "style": "none",
+  "ref_max": 1376,
+  "refs": [
+    "art/source/towers/concept_witch_cauldron.png"
+  ],
+  "prompt": "The reference image is the approved design of the WITCH CAULDRON tower for a grim swamp tower defence game. Copy the reference's exact pixel-art style: crisp chunky hand-placed pixels, bold dark brown-black outlines, light from the upper left, muted dark wet weathered colours. No purple or pink anywhere. NO text, NO labels, NO grid lines. A sheet of exactly 3 cauldrons side by side, evenly spaced, each alone on flat solid magenta (#FF00FF), same isometric three-quarter view and scale as the reference, NO square grass tile (just the ring of stones on a little mud), NO ladle, NO steam, and the brew's surface CALM and flat with no bubbles and nothing dripping over the rim. A small fire of logs and embers burns under each pot between the stones. 1) CAULDRON: the old iron cauldron from the reference, full of bright toxic green sludge. 2) BRIMMING CAULDRON: a much BIGGER, wider, battered iron cauldron filled to the brim with bright toxic green sludge, on a bigger ring of stones. 3) HEX CAULDRON: the cauldron blackened and wrapped with chains and little bone charms, carved with glowing runes, filled with a sickly yellow-green poison brew with a faint skull shape in its surface."
+}

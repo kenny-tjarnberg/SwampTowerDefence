@@ -1,0 +1,8 @@
+{
+  "name": "towers/crow_roost",
+  "aspect": "16:9",
+  "style": "none",
+  "ref_max": 1376,
+  "refs": ["art/source/towers/concept_crow_roost.png", "art/source/towers/guide_crow_roost.png"],
+  "prompt": "The FIRST reference image is the approved design of the CROW ROOST tower for a grim swamp tower defence game: a small dead leafless twisted tree full of black crows. Copy its exact pixel-art style: crisp chunky hand-placed pixels, bold dark brown-black outlines, light from the upper left, but do NOT draw its square grass tile: the tree stands on just a small clump of dark roots and mud. The SECOND reference image is a layout guide on magenta for an ANIMATION SPRITE SHEET: 6 columns x 2 rows = 12 frames. In every frame draw the SAME tree (identical trunk, branches, size and position) standing with its roots exactly on that cell's grey ellipse, the tree about 300 px tall, 5 crows perched on it. Everything else stays perfectly flat solid magenta (#FF00FF), no grid lines, no text, no shadows outside the roots. TOP ROW = IDLE loop: the tree never moves, but the crows shuffle: in each frame a different crow ruffles its feathers, turns its head, shifts its feet or opens its beak, so every frame is visibly different. BOTTOM ROW = ATTACK: the crow on the upper right branch, drawn exactly where the dark grey bird hints are: frame 1 it crouches low, frame 2 it raises its wings, frame 3 it leaps off into the air with wings spread above the branch, frames 4 and 5 it is GONE (an empty branch, still bouncing; the other crows flinch and caw), frame 6 it lands back with wings raised. Keep the black crows with glinting pale eyes; no purple or pink anywhere."
+}

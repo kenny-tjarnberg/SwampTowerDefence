@@ -1,0 +1,11 @@
+{
+  "name": "towers/harpoon_parts_chain",
+  "aspect": "16:9",
+  "style": "none",
+  "ref_max": 1376,
+  "refs": [
+    "art/source/towers/concept_harpoon_stump.png",
+    "art/source/towers/guide_harpoon_parts.png"
+  ],
+  "prompt": "The FIRST reference image is the approved design of a harpoon tower for a grim swamp tower defence game. Copy its exact pixel-art style: crisp chunky hand-placed pixels, bold dark brown-black outlines, light from the upper left, muted dark wet weathered colours. No purple or pink anywhere. NO text, NO labels. The SECOND reference image is a layout guide: REPAINT it as a parts sheet, everything exactly on its grey shapes, in isometric three-quarter view from above, on perfectly flat solid magenta (#FF00FF) with no grid lines. TOP ROW: 4 times the SAME launcher, a CHAIN HARPOON GUN: a rusty iron barrel on an iron swivel bracket with a crank handle on its side and a few chain links hanging from it, WITHOUT any harpoon in it (an empty dark barrel mouth), no stump, no rope coil: the grey block is its swivel bracket and the wide grey bar its barrel. 1 aimed down-right (south-east), crank handle up. 2 the same, crank handle turned down. 3 aimed up-right (north-east), crank handle up. 4 the same, crank handle turned down. BOTTOM ROW: the harpoon ALONE, a barbed harpoon whose tail is tied to a short length of heavy rusty iron CHAIN, drawn exactly along each dark grey line, tip at the right end: 1 aimed down-right, 2 aimed up-right, 3 flat pointing right. The 4th bottom cell stays empty magenta."
+}
