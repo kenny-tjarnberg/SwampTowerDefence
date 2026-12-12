@@ -45,6 +45,8 @@ const TILE_COLORS := {
 }
 
 var tiles: Array[int] = []
+## Set by main so the cabin windows show which lives are left.
+var cabin: CabinLives
 
 
 func _init() -> void:
@@ -84,6 +86,16 @@ func cabin_centre() -> Vector2:
 	return sum / maxi(n, 1)
 
 
+## The cabin's tiles, top-left first. Each has one window (one life).
+func cabin_tiles() -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	for y in HEIGHT:
+		for x in WIDTH:
+			if tiles[y * WIDTH + x] == Tile.CABIN:
+				out.append(Vector2i(x, y))
+	return out
+
+
 func cell_to_local(c: Vector2i) -> Vector2:
 	return Vector2(c * TILE_PX)
 
@@ -103,7 +115,7 @@ func _draw() -> void:
 			var t: int = tiles[y * WIDTH + x]
 			var r := Rect2(x * TILE_PX, y * TILE_PX, TILE_PX, TILE_PX)
 			draw_rect(r, TILE_COLORS[t])
-			_draw_tile_detail(t, r)
+			_draw_tile_detail(t, r, Vector2i(x, y))
 	# the Keeper's Light on the cabin roof
 	var lc := cabin_centre() * TILE_PX
 	draw_circle(lc, 30.0, Color(1.0, 0.8, 0.4, 0.10))
@@ -112,7 +124,7 @@ func _draw() -> void:
 
 
 ## A few chunky marks per tile so the placeholder ground reads at a glance.
-func _draw_tile_detail(t: int, r: Rect2) -> void:
+func _draw_tile_detail(t: int, r: Rect2, cell: Vector2i) -> void:
 	var p := r.position
 	match t:
 		Tile.DEEP_WATER, Tile.CHANNEL:
@@ -134,4 +146,10 @@ func _draw_tile_detail(t: int, r: Rect2) -> void:
 				draw_rect(Rect2(p + Vector2(0, i * 12), Vector2(48, 2)), Color("3b2d1f"))
 		Tile.CABIN:
 			draw_rect(r.grow(-3), Color("3b2a1d"))
-			draw_rect(Rect2(p + Vector2(18, 18), Vector2(12, 12)), Color("e0b060"))
+			var lit := true
+			if cabin != null:
+				var i := cabin.window_tiles.find(cell)
+				lit = i < 0 or cabin.lit[i]
+			draw_rect(Rect2(p + Vector2(18, 18), Vector2(12, 12)), Color("e0b060") if lit else Color("141110"))
+			if not lit:
+				draw_line(p + Vector2(18, 18), p + Vector2(30, 30), Color("3b2a1d"), 2.0)

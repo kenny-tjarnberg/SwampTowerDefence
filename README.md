@@ -11,8 +11,9 @@ Open the folder in Godot 4.6.2 and press F5.
 1. **Fog grid** (done): the Dock shore tile map, fog values per tile with spread,
    wind drift and thinning, the Keeper's Light burning a clearing, the fog shader
    overlay and a debug brush.
-2. Lanes and enemies: pathing on the beach and channel, Bloated Sailor and Bone Crab,
-   window lives and a lose screen.
+2. **Lanes and enemies** (done): AStarGrid2D pathing on the beach lane and the channel,
+   Bloated Sailor and Bone Crab slowed and confused by fog, nights of 3 waves,
+   cabin window lives and a lose screen. Shift+click is a debug zap until towers exist.
 3. Towers and light: building on dry, lit tiles; Lantern Post, Fog Bellows, Spike Barricade.
 4. Charlie at night.
 5. A full Tide.
@@ -27,6 +28,9 @@ scripts/fog/fog_grid.gd       FogGrid: the fog simulation, pure data, tested hea
 scripts/fog/fog_overlay.gd    FogOverlay: copies the grid into a 16x12 texture for the shader
 shaders/fog_overlay.gdshader  wispy, dithered fog drawn from that texture
 scripts/map/isle_map.gd       IsleMap: the Dock shore layout and placeholder tile drawing
+scripts/lanes/lane_paths.gd   LanePaths: walker and swimmer routes, fog and mud costs
+scripts/enemies/            EnemyTypes (stats, fog effects) and Enemy (movement, drawing)
+scripts/night/              NightDirector (waves, spawning, losing) and CabinLives (windows)
 tests/run_tests.gd            headless test runner
 docs/numbers.md               first-pass tuning numbers
 preview/                      screenshots for check-ins

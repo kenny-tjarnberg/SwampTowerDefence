@@ -22,3 +22,22 @@ Numbers from the design doc are marked **doc**; the rest are prototype picks, to
 
 The doc says fog drifts "every few seconds". The prototype drifts a little every
 step instead, so the fog slides smoothly; the average speed is the same idea.
+
+## Lanes and enemies (milestone 2)
+| Thing | Value | Where it lives |
+|---|---|---|
+| Bloated Sailor | 60 HP, 0.6 tiles/s (**doc**) | `EnemyTypes.STATS` |
+| Bone Crab | 25 HP, 1.6 tiles/s (**doc**) | `EnemyTypes.STATS` |
+| Fog slows the drowned | Haze 10%, Fog 25%, Thick 40% (**doc**) | `EnemyTypes.FOG_SLOW` |
+| Wrong turns in Fog | 15% chance per second (**doc**) | `EnemyTypes.FOG_WRONG_TURN_PER_S` |
+| Wandering in Thick | each step has a 50% chance to go a random way | `EnemyTypes.THICK_WANDER_CHANCE` |
+| Mud slows walkers | 25% | `EnemyTypes.MUD_SLOW` |
+| Path cost | 1 per tile, mud 1.6, reeds 1.3, +0.3 per fog level | `LanePaths` |
+| Drowned per night | 6 + 3n in 3 waves, HP x (1 + 0.12n) (**doc**) | `NightDirector` |
+| Wave sizes | 25%, 35%, 40% of the night | `NightDirector.WAVE_SHARES` |
+| Bone Crab share | 25% on night 1, +5% a night, at most 50% | `NightDirector.crab_share()` |
+| Spawning | 1.4 s between drowned, 10 s between waves | `NightDirector` |
+| Cabin windows | 4 (**doc**), the nearest lit one goes dark | `CabinLives` |
+| Debug zap | 25 damage within 0.7 tiles | `main.gd` |
+
+Not yet: thick-fog drowned hitting each other (doc), swimmers (Gar Swimmer comes with the full roster).

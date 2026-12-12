@@ -21,6 +21,16 @@ func _initialize() -> void:
 	_test_brush()
 	_test_isle_layout()
 	_test_lanes_reach_the_cabin()
+	_test_paths()
+	_test_fog_cost()
+	_test_enemy_speeds()
+	_test_cabin_lives()
+	_test_night_plan()
+	_test_enemy_reaches_cabin()
+	_test_losing()
+	_test_night_clears()
+	_test_fog_confuses()
+	_test_zap()
 	# smoke test: the real scene runs for a few frames
 	_scene = load("res://scenes/main.tscn").instantiate()
 	root.add_child(_scene)
@@ -225,3 +235,172 @@ func _test_lanes_reach_the_cabin() -> void:
 	_check(_reaches_cabin(isle, channel), "the channel runs from the map edge to the dock and the cabin")
 	_check(_reaches_cabin(isle, beach), "the beach lane runs from the map edge to the cabin")
 	isle.free()
+
+
+# --- milestone 2: lanes and enemies ---
+
+func _world(seed_value: int = 7) -> Dictionary:
+	var isle := IsleMap.new()
+	var fog := FogGrid.new()
+	fog.thin_rate = 0.0
+	fog.wind_strength = 0
+	var lanes := LanePaths.new(isle, fog)
+	var cabin := CabinLives.new(isle.cabin_tiles())
+	var director := NightDirector.new()
+	root.add_child(director)
+	director.setup(lanes, fog, cabin, seed_value)
+	return {"isle": isle, "fog": fog, "lanes": lanes, "cabin": cabin, "director": director}
+
+
+func _free_world(w: Dictionary) -> void:
+	w.director.free()
+	w.isle.free()
+
+
+## Runs the director for `seconds` in 0.05 s steps; `each` is called every step.
+func _run(director: NightDirector, seconds: float, each: Callable = Callable()) -> void:
+	var t := 0.0
+	while t < seconds:
+		director.tick(0.05)
+		if each.is_valid():
+			each.call()
+		t += 0.05
+
+
+func _test_paths() -> void:
+	var w := _world()
+	var lanes: LanePaths = w.lanes
+	var beach := lanes.spawn_tiles(LanePaths.Route.WALK)
+	var channel := lanes.spawn_tiles(LanePaths.Route.SWIM)
+	_check(beach.size() > 0 and channel.size() > 0, "the beach and the channel both have spawn points")
+	var walk := lanes.path_to_goal(LanePaths.Route.WALK, beach[0])
+	_check(walk.size() > 1 and w.isle.tile_at(walk[-1]) == IsleMap.Tile.CABIN, "walkers find a path from the beach to the cabin")
+	var ok := true
+	for c in walk:
+		if w.isle.is_water(c):
+			ok = false
+	_check(ok, "walkers never path through water")
+	var swim := lanes.path_to_goal(LanePaths.Route.SWIM, channel[0])
+	_check(swim.size() > 1 and w.isle.tile_at(swim[-1]) == IsleMap.Tile.DOCK, "swimmers find a path up the channel to the dock")
+	_free_world(w)
+
+
+func _test_fog_cost() -> void:
+	var w := _world()
+	var c := Vector2i(8, 8)
+	var before: int = w.lanes.path_to_goal(LanePaths.Route.WALK, Vector2i(9, 11)).size()
+	w.fog.set_fog(c, 3.0)
+	w.lanes.update_costs()
+	var g: AStarGrid2D = w.lanes._grids[LanePaths.Route.WALK]
+	_check(g.get_point_weight_scale(c) > g.get_point_weight_scale(Vector2i(9, 7)), "fog makes a tile cost more to path through")
+	_check(before > 1, "a path exists before and after fogging a tile")
+	_free_world(w)
+
+
+func _test_enemy_speeds() -> void:
+	var w := _world()
+	var d: NightDirector = w.director
+	var sailor := d.spawn(EnemyTypes.Kind.BLOATED_SAILOR, Vector2i(9, 7))
+	_check(is_equal_approx(sailor.current_speed(), 0.6), "a Bloated Sailor walks 0.6 tiles/s on clear dry ground")
+	w.fog.set_fog(Vector2i(9, 7), 3.0)
+	_check(is_equal_approx(sailor.current_speed(), 0.6 * 0.6), "Thick fog slows the drowned by 40%")
+	w.fog.set_fog(Vector2i(9, 7), 2.0)
+	_check(is_equal_approx(sailor.current_speed(), 0.6 * 0.75), "Fog slows the drowned by 25%")
+	w.fog.set_fog(Vector2i(9, 7), 1.0)
+	_check(is_equal_approx(sailor.current_speed(), 0.6 * 0.9), "Haze slows the drowned by 10%")
+	var crab := d.spawn(EnemyTypes.Kind.BONE_CRAB, Vector2i(7, 7))
+	_check(is_equal_approx(crab.current_speed(), 1.6 * 0.75), "mud slows a Bone Crab by 25%")
+	_check(is_equal_approx(sailor.max_hp, 60.0 * 1.12) and is_equal_approx(crab.max_hp, 25.0 * 1.12),
+			"night 1 drowned have 12% more HP")
+	_free_world(w)
+
+
+func _test_cabin_lives() -> void:
+	var cabin := CabinLives.new([Vector2i(7, 4), Vector2i(8, 4), Vector2i(7, 5), Vector2i(8, 5)])
+	_check(cabin.lit_count() == 4, "the cabin starts with 4 lit windows")
+	_check(cabin.snuff_nearest(Vector2i(9, 7)) == 3, "a drowned snuffs the window nearest to it")
+	_check(cabin.snuff_nearest(Vector2i(9, 7)) != 3 and cabin.lit_count() == 2, "a snuffed window stays dark")
+
+
+func _test_night_plan() -> void:
+	var w := _world()
+	var d: NightDirector = w.director
+	var plan := d.plan_night(1)
+	_check(plan.size() == 9, "night 1 brings 6 + 3 = 9 drowned")
+	_check(d.plan_night(4).size() == 18, "night 4 brings 6 + 12 = 18 drowned")
+	var waves := {}
+	var crabs := 0
+	for p in plan:
+		waves[p.wave] = waves.get(p.wave, 0) + 1
+		if p.kind == EnemyTypes.Kind.BONE_CRAB:
+			crabs += 1
+	_check(waves.size() == 3 and waves[1] <= waves[2] and waves[2] <= waves[3], "a night has 3 waves, growing")
+	_check(crabs > 0 and crabs < 9, "night 1 mixes Bone Crabs and Bloated Sailors")
+	_free_world(w)
+
+
+func _test_enemy_reaches_cabin() -> void:
+	var w := _world()
+	var d: NightDirector = w.director
+	d.state = NightDirector.State.NIGHT
+	d.spawn(EnemyTypes.Kind.BONE_CRAB, Vector2i(9, 11))
+	_run(d, 30.0)
+	_check(d.escaped == 1 and w.cabin.lit_count() == 3, "a Bone Crab walks from the beach to the cabin and snuffs a window")
+	_free_world(w)
+
+
+func _test_losing() -> void:
+	var w := _world()
+	var d: NightDirector = w.director
+	var lost_night := [0]
+	d.lost.connect(func(n: int) -> void: lost_night[0] = n)
+	d.state = NightDirector.State.NIGHT
+	for i in 4:
+		d.spawn(EnemyTypes.Kind.BONE_CRAB, Vector2i(9, 11))
+	_run(d, 30.0)
+	_check(w.cabin.lit_count() == 0 and d.state == NightDirector.State.LOST and lost_night[0] == 1,
+			"when the last window goes dark the run is lost")
+	d.reset_run()
+	_check(w.cabin.lit_count() == 4 and d.state == NightDirector.State.DUSK and d.night == 1,
+			"trying again relights the windows and starts over at night 1")
+	_free_world(w)
+
+
+func _test_night_clears() -> void:
+	var w := _world()
+	var d: NightDirector = w.director
+	var cleared := [0]
+	d.night_cleared.connect(func(n: int) -> void: cleared[0] = n)
+	d.start_night()
+	_run(d, 120.0, func() -> void:
+		for e in d.enemies():
+			e.hit(1000.0))
+	_check(cleared[0] == 1 and d.night == 2 and d.state == NightDirector.State.DUSK and d.kills == 9,
+			"put down all 9 drowned and night 1 ends; dusk of night 2 begins")
+	_free_world(w)
+
+
+func _test_fog_confuses() -> void:
+	var w := _world(3)
+	var d: NightDirector = w.director
+	d.state = NightDirector.State.NIGHT
+	var clear_one := d.spawn(EnemyTypes.Kind.BLOATED_SAILOR, Vector2i(9, 11))
+	_run(d, 8.0)
+	_check(clear_one.wrong_turns == 0, "in clear air the drowned never take a wrong turn")
+	clear_one.hit(1000.0)
+	w.fog.fill(3.0)
+	var lost_one := d.spawn(EnemyTypes.Kind.BLOATED_SAILOR, Vector2i(9, 11))
+	_run(d, 20.0)
+	_check(lost_one.wrong_turns > 0, "in Thick fog the drowned wander off their path")
+	_free_world(w)
+
+
+func _test_zap() -> void:
+	var w := _world()
+	var d: NightDirector = w.director
+	var e := d.spawn(EnemyTypes.Kind.BONE_CRAB, Vector2i(9, 7))
+	d.zap(Vector2(9.5, 7.5), 0.7, 10.0)
+	_check(is_equal_approx(e.hp, 25.0 * 1.12 - 10.0), "the debug zap hurts the drowned under it")
+	d.zap(Vector2(9.5, 7.5), 0.7, 100.0)
+	_check(d.kills == 1, "the drowned die when their HP runs out")
+	_free_world(w)
