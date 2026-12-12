@@ -5,7 +5,7 @@ extends Node2D
 ## build by clicking a tile, the fog rolls in on its own at night, and every Tide pays
 ## Keeper's Marks for the Lore tree, so the next Tide starts stronger.
 ##
-## Keys: Enter start / new Tide · Space pause · T speed · 1 2 3 build · U / Shift+U upgrade
+## Keys: Enter start / new Tide · Space pause · T speed · 1 build · U / Shift+U upgrade
 ##       Esc or right click cancel · H guide · G fog under the mouse · wheel zoom ·
 ##       right drag or arrows pan · Home reset view · F3 fog numbers · Shift+click debug zap
 
@@ -73,6 +73,7 @@ var _shot_time := 0.0
 
 func _ready() -> void:
 	RenderingServer.set_default_clear_color(Color("0b1514"))
+	get_tree().root.theme = UiKit.theme()   # every panel and button takes the HUD's font
 	isle = IsleMap.new()
 	isle.position = MAP_ORIGIN
 	add_child(isle)
@@ -225,7 +226,6 @@ func _add_keeper_light() -> void:
 
 
 func _on_night_started(_night: int) -> void:
-	builder.start_night()
 	hud.close_menu()
 	building = false
 	_seed_night_fog()
@@ -310,8 +310,7 @@ func _click(cell: Vector2i) -> void:
 		hud.close_menu()
 		return
 	var whys := {}
-	for kind in [TowerTypes.Kind.LANTERN_POST, TowerTypes.Kind.FOG_BELLOWS, TowerTypes.Kind.SPIKE_BARRICADE]:
-		whys[kind] = builder.why_not(cell, kind)
+	whys[TowerTypes.Kind.LANTERN_POST] = builder.why_not(cell)
 	hud.open_build(get_viewport().get_mouse_position(), cell, whys)
 
 
@@ -321,8 +320,6 @@ func _build_at(cell: Vector2i, kind: int) -> void:
 		_say("Can't build there: " + why)
 		return
 	var t := builder.build(cell, kind)
-	if t is FogBellows:
-		t.active = director.state == NightDirector.State.NIGHT
 	if t is Tower:
 		selected = t
 
@@ -332,7 +329,7 @@ func _open_tower_menu() -> void:
 			builder.why_not_upgrade(selected, false), builder.why_not_upgrade(selected, true))
 
 
-## Which tower 1 / 2 / 3 and the build bar build; the ghost shows its art.
+## What 1 and the build bar build; the ghost shows its art.
 func _set_build_kind(kind: int) -> void:
 	build_kind = kind as TowerTypes.Kind
 	ghost.hframes = 1
@@ -342,16 +339,6 @@ func _set_build_kind(kind: int) -> void:
 			ghost.texture = preload("res://art/towers/lantern_post_1.png")
 			ghost.scale = Vector2.ONE * TowerTypes.LANTERN[TowerTypes.Stage.T1].height / 100.0  # art is 100 px tall
 			ghost.offset = Vector2(-ghost.texture.get_width() / 2.0, -ghost.texture.get_height() + Tower.FOOT_TO_CENTRE)
-		TowerTypes.Kind.FOG_BELLOWS:
-			ghost.texture = FogBellows.ART
-			ghost.hframes = FogBellows.FRAMES
-			ghost.scale = Vector2.ONE * FogBellows.SCALE
-			ghost.offset = Vector2(-FogBellows.FRAME.x / 2.0, -FogBellows.FOOT_ROW)
-		TowerTypes.Kind.SPIKE_BARRICADE:
-			ghost.texture = Barricade.ART
-			ghost.hframes = 2
-			ghost.scale = Vector2.ONE * Barricade.SCALE
-			ghost.offset = Vector2(-Barricade.FRAME.x / 2.0, -Barricade.FOOT_ROW)
 
 
 func _toggle_build(kind: int) -> void:
@@ -467,10 +454,6 @@ func _unhandled_input(event: InputEvent) -> void:
 			_show_guide(not guide_panel.visible)
 		KEY_1:
 			_toggle_build(TowerTypes.Kind.LANTERN_POST)
-		KEY_2:
-			_toggle_build(TowerTypes.Kind.FOG_BELLOWS)
-		KEY_3:
-			_toggle_build(TowerTypes.Kind.SPIKE_BARRICADE)
 		KEY_ESCAPE:
 			_cancel()
 		KEY_U:
@@ -600,17 +583,19 @@ func _build_hud() -> void:
 	hud.menu_build.connect(_build_at)
 	hud.menu_upgrade.connect(_upgrade)
 	guide_panel = PanelContainer.new()
-	guide_panel.add_theme_stylebox_override("panel", UiKit.box("menu_panel", 12, Color(0.04, 0.07, 0.07, 0.95), UiKit.EDGE, 6, 18.0))
+	guide_panel.theme = UiKit.theme()
+	guide_panel.add_theme_stylebox_override("panel", UiKit.big_panel(20.0))
 	var text := RichTextLabel.new()
 	text.bbcode_enabled = true
-	text.text = Guide.panel_text() + "\n\n[i]H or the ? button closes this.[/i]"
+	text.text = (Guide.panel_text() + "\n\n[i]H or the ? button closes this.[/i]").replace("[b]", "[font_size=19][color=#f6cf73]").replace("[/b]", "[/color][/font_size]")
+	text.add_theme_font_override("italics_font", preload("res://art/ui/fonts/im_fell_english_italic.ttf"))
 	text.add_theme_font_size_override("normal_font_size", 15)
 	text.add_theme_font_size_override("bold_font_size", 16)
-	text.add_theme_color_override("default_color", Color("d8d2b8"))
 	guide_panel.add_child(text)
 	guide_panel.visible = false
 	ui.add_child(guide_panel)
 	fog_tip = Label.new()
+	fog_tip.theme = UiKit.theme()
 	fog_tip.add_theme_font_size_override("font_size", 14)
 	fog_tip.add_theme_color_override("font_color", Color("e8e0c0"))
 	fog_tip.add_theme_stylebox_override("normal", UiKit.box("tip_panel", 8, Color(0.03, 0.05, 0.05, 0.85), Color(0, 0, 0, 0), 4, 6.0))
@@ -763,8 +748,7 @@ func _read_cmdline() -> void:
 					hud.open_tower(Vector2(700, 380), t, builder.why_not_upgrade(t), builder.why_not_upgrade(t, true))
 				else:
 					var whys := {}
-					for kind in [TowerTypes.Kind.LANTERN_POST, TowerTypes.Kind.FOG_BELLOWS, TowerTypes.Kind.SPIKE_BARRICADE]:
-						whys[kind] = builder.why_not(cell, kind)
+					whys[TowerTypes.Kind.LANTERN_POST] = builder.why_not(cell)
 					hud.open_build(Vector2(700, 380), cell, whys)).call_deferred()
 		elif a == "--night":
 			director.start_night()

@@ -2,23 +2,12 @@ class_name TowerTypes
 ## Tower numbers. First pass from the design doc ("First-pass numbers"); values marked
 ## "pick" are prototype choices, listed in docs/numbers.md.
 
-enum Kind { LANTERN_POST, FOG_BELLOWS, SPIKE_BARRICADE }
+## The one tower (owner: "just keep the current lantern tower, the other needs to go").
+enum Kind { LANTERN_POST }
 
-const KIND_NAMES := {
-	Kind.LANTERN_POST: "Lantern Post", Kind.FOG_BELLOWS: "Fog Bellows", Kind.SPIKE_BARRICADE: "Spike Barricade",
-}
-## Glow Dust to build each (picks).
-const COSTS := {
-	Kind.LANTERN_POST: 4,
-	Kind.FOG_BELLOWS: 4,
-	Kind.SPIKE_BARRICADE: 3,
-}
-
-## Fog Bellows (doc: +2 fog along 6 tiles of a lane).
-## Squeezes every `every` s (pick); must stand within `near` tiles of a walking lane (pick).
-const BELLOWS := {"fog": 2.0, "every": 12.0, "lane_len": 6, "near": 2.0}
-## Spike Barricade (doc: 200 HP, blocks the beach lane).
-const BARRICADE := {"hp": 200.0}
+const KIND_NAMES := {Kind.LANTERN_POST: "Lantern Post"}
+## Glow Dust to build one (pick).
+const COSTS := {Kind.LANTERN_POST: 4}
 
 ## Lantern Post stages: 1, 2, 3, then tier 4 down one of two paths.
 enum Stage { T1, T2, T3, LENS, BURNER }

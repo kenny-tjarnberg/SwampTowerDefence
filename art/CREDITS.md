@@ -93,3 +93,9 @@ code, so the pulse is this art, only scaled, faded and swapped.
 - Cut by tools/art/make_hud.py: magenta keyed, each piece is the blob nearest its guide box, shrunk to its on-screen size (no rescale needed in Godot, use NEAREST or linear as for the rest of the UI).
 - Panels and bars are 9-slice: use the corner sizes from docs/hud_art.md.
 - `_hover` = the normal art brightened, `_disabled` = darkened and greyed (made in code from the Gemini art, nothing drawn).
+
+## Fonts (art/ui/fonts/)
+
+| File | Source |
+|---|---|
+| im_fell_english.ttf, im_fell_english_italic.ttf | SwampGame art/ui/fonts/ (copied unchanged). IM Fell English by Igino Marini, SIL Open Font License (OFL_IM_Fell.txt). |

@@ -9,8 +9,8 @@ const LIST := {
 	"cracked_lens": {"name": "Cracked Lens", "text": "Lantern Posts reach 20% further."},
 	"tallow_wicks": {"name": "Tallow Wicks", "text": "Lantern Posts pulse 20% faster."},
 	"brine_oil": {"name": "Brine Oil", "text": "Lantern Post pulses hurt 25% more."},
-	"bellows_valve": {"name": "Bellows Valve", "text": "Fog Bellows puff 40% more often."},
-	"iron_stakes": {"name": "Iron Stakes", "text": "Spike Barricades are built 60% tougher."},
+	"glass_kit": {"name": "Glass Kit", "text": "Lantern Post upgrades cost 1 less Glow Dust."},
+	"storm_lamp": {"name": "Storm Lamp", "text": "Lantern Posts reach 10% further and pulse 10% faster."},
 	"salvage_hook": {"name": "Salvage Hook", "text": "Glow Dust dropped by the drowned is often doubled."},
 	"tide_chart": {"name": "Tide Chart", "text": "Every dawn pays 3 more Glow Dust."},
 	"keepers_oil": {"name": "Keeper's Oil", "text": "The cabin's light burns the fog back 50% harder."},
@@ -26,8 +26,10 @@ static func apply(id: String) -> void:
 		"cracked_lens": Mods.post_reach += 0.2
 		"tallow_wicks": Mods.post_speed += 0.2
 		"brine_oil": Mods.post_damage += 0.25
-		"bellows_valve": Mods.bellows_speed += 0.4
-		"iron_stakes": Mods.barricade_hp += 0.6
+		"glass_kit": Mods.upgrade_discount += 1
+		"storm_lamp":
+			Mods.post_reach += 0.1
+			Mods.post_speed += 0.1
 		"salvage_hook": Mods.kill_bonus += 0.5
 		"tide_chart": Mods.dawn_dust += 3
 		"keepers_oil": Mods.keeper_light += 0.5

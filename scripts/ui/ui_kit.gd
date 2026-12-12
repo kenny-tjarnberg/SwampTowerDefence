@@ -3,9 +3,21 @@ class_name UiKit
 ## pieces as soon as their files land in art/hud/ (same name, see docs/hud_art.md).
 ## Code only lays out, scales and cuts art; the plain panels are UI boxes, not drawings.
 
-const INK := Color("e8dfc4")
-const DIM := Color("a9b09a")
-const GOLD := Color("f0d49a")
+const INK := Color("f1e4c2")    ## parchment, like the art's labels
+const DIM := Color("bfae8c")    ## faded parchment
+const GOLD := Color("f6cf73")   ## lantern gold
+const OUTLINE := Color("1c120a") ## the wood's darkest brown
+const FONT := preload("res://art/ui/fonts/im_fell_english.ttf")
+
+
+## IM Fell's figures are old-style (a 1 reads like an I, a 0 like an o), so the HUD's
+## counts use the engine's plain font, which has lining figures.
+static func number_font() -> Font:
+	return ThemeDB.get_default_theme().default_font if ThemeDB.get_default_theme().default_font else ThemeDB.fallback_font
+
+
+static func numbers(l: Control) -> void:
+	l.add_theme_font_override("font", number_font())
 const BG := Color(0.05, 0.08, 0.08, 0.9)
 const EDGE := Color(0.36, 0.31, 0.21)
 const HUD_DIR := "res://art/hud/"
@@ -41,8 +53,8 @@ static func label(text: String, size: int, color := INK) -> Label:
 	l.text = text
 	l.add_theme_font_size_override("font_size", size)
 	l.add_theme_color_override("font_color", color)
-	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
-	l.add_theme_constant_override("outline_size", 4)
+	l.add_theme_color_override("font_outline_color", OUTLINE)
+	l.add_theme_constant_override("outline_size", 5)
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return l
 
@@ -91,10 +103,44 @@ static func icon(sheet: Texture2D, hframes: int, frame: int, tall: float, vframe
 	return ImageTexture.create_from_image(cut)
 
 
-static func tower_icon(kind: int, tall: float) -> Texture2D:
-	match kind:
-		TowerTypes.Kind.FOG_BELLOWS:
-			return icon(FogBellows.ART, FogBellows.FRAMES, 0, tall)
-		TowerTypes.Kind.SPIKE_BARRICADE:
-			return icon(Barricade.ART, 2, 0, tall)
+static func tower_icon(_kind: int, tall: float) -> Texture2D:
 	return icon(load(TowerTypes.LANTERN[TowerTypes.Stage.T1].art), 1, 0, tall)
+
+
+## The game's text look (owner: "the text and stuff doesnt really fit into the new HUD
+## assets"): IM Fell English, the serif SwampGame uses, in parchment with a dark wood
+## outline. Set on the root window, so every panel, button and tooltip takes it.
+static func theme() -> Theme:
+	var t := Theme.new()
+	t.default_font = FONT
+	t.default_font_size = 18
+	t.set_color("font_color", "Label", INK)
+	t.set_color("font_outline_color", "Label", OUTLINE)
+	t.set_constant("outline_size", "Label", 4)
+	t.set_color("font_outline_color", "Button", OUTLINE)
+	t.set_constant("outline_size", "Button", 4)
+	t.set_color("default_color", "RichTextLabel", INK)
+	t.set_color("font_outline_color", "RichTextLabel", OUTLINE)
+	t.set_constant("outline_size", "RichTextLabel", 3)
+	var tip := StyleBoxFlat.new()
+	tip.bg_color = Color(0.11, 0.07, 0.04, 0.95)
+	tip.border_color = Color(0.45, 0.33, 0.18)
+	tip.set_border_width_all(2)
+	tip.set_corner_radius_all(3)
+	tip.set_content_margin_all(8)
+	t.set_stylebox("panel", "TooltipPanel", tip)
+	t.set_color("font_color", "TooltipLabel", INK)
+	t.set_font_size("font_size", "TooltipLabel", 15)
+	return t
+
+
+## A big plain panel in the art's colours: dark wood and a brass edge (the 9-slice
+## frames are drawn for small panels and smear when stretched this far).
+static func big_panel(pad := 24.0) -> StyleBox:
+	var fs := StyleBoxFlat.new()
+	fs.bg_color = Color(0.13, 0.08, 0.05, 0.96)
+	fs.border_color = Color(0.52, 0.38, 0.2)
+	fs.set_border_width_all(3)
+	fs.set_corner_radius_all(4)
+	fs.set_content_margin_all(pad)
+	return fs

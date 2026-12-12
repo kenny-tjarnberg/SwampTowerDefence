@@ -11,7 +11,7 @@ const STATS := {
 		"speed": 0.85,         # tiles per second (owner: "the enemies are to slow"; was 0.6)
 		"route": LanePaths.Route.WALK,
 		"radius": 15.0,        # placeholder body size, px
-		"bash": 12.0,          # damage per second to a barricade in its way (pick)
+		
 		"color": Color("7d8a6e"),
 	},
 	Kind.BONE_CRAB: {
@@ -20,7 +20,7 @@ const STATS := {
 		"speed": 1.3,          # 1.6 felt too fast, 1.0 too slow (owner, both times)
 		"route": LanePaths.Route.WALK,
 		"radius": 9.0,
-		"bash": 6.0,
+		
 		"color": Color("d9d2bb"),
 	},
 	## The boss of nights 5 and 10 (owner: "just make the boss a really big version of
@@ -32,7 +32,7 @@ const STATS := {
 		"speed": 0.45,
 		"route": LanePaths.Route.WALK,
 		"radius": 30.0,
-		"bash": 50.0,
+		
 		"color": Color("6f7c60"),
 	},
 }

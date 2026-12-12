@@ -23,6 +23,7 @@ const TOP_H := 84.0
 const SLOT := 56.0
 const PIP := 16.0
 const BOSS_PIP := 30.0
+const WORDS := ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"]
 
 var _top: PanelContainer
 var _lights: Label
@@ -54,6 +55,7 @@ func _init(nights: int) -> void:
 	_nights = nights
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	theme = UiKit.theme()
 	_build_top()
 	_build_track()
 	_build_boss()
@@ -88,7 +90,8 @@ func _build_top() -> void:
 	_start.tooltip_text = "Start the night  [Enter]"
 	_start.pressed.connect(func() -> void: start_pressed.emit())
 	mid.add_child(_start)
-	_count = UiKit.label("", 13, UiKit.DIM)
+	_count = UiKit.label("", 14, UiKit.DIM)
+	UiKit.numbers(_count)
 	_count.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	mid.add_child(_count)
 	_guide = _small(row, "?", "icon_guide", "Guide  [H]", func(on: bool) -> void: guide_toggled.emit(on))
@@ -98,10 +101,10 @@ func _build_top() -> void:
 
 ## An icon with a number under it, at an end of the top panel.
 func _counter(row: HBoxContainer, art: String, fallback: Texture2D, tip: String) -> Label:
-	var box := VBoxContainer.new()
-	box.custom_minimum_size = Vector2(64, 0)
+	var box := HBoxContainer.new()   # icon and number side by side, like the frames' plaques
+	box.custom_minimum_size = Vector2(78, 0)
 	box.alignment = BoxContainer.ALIGNMENT_CENTER
-	box.add_theme_constant_override("separation", 0)
+	box.add_theme_constant_override("separation", 4)
 	box.tooltip_text = tip
 	box.mouse_filter = Control.MOUSE_FILTER_STOP
 	row.add_child(box)
@@ -111,16 +114,18 @@ func _counter(row: HBoxContainer, art: String, fallback: Texture2D, tip: String)
 		icon.texture = t
 		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		icon.custom_minimum_size = Vector2(40, 40)
-		icon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		icon.custom_minimum_size = Vector2(34, 40)
+		icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST   # pixel art, kept crisp
 		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		box.add_child(icon)
 	else:
 		var word := UiKit.label("LIGHTS", 11, UiKit.DIM)
 		word.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		box.add_child(word)
-	var n := UiKit.label("0", 24, UiKit.GOLD)
-	n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var n := UiKit.label("0", 26, UiKit.GOLD)
+	UiKit.numbers(n)
+	n.custom_minimum_size = Vector2(34, 0)
+	n.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	box.add_child(n)
 	return n
 
@@ -227,13 +232,15 @@ func show_track(night: int, state: int) -> void:
 		if NightDirector.is_boss_night(n):
 			next_boss = n
 			break
+	# in words: the serif's old-style figures read badly at this size
+	var head := "Night %s of %s" % [WORDS[mini(night, 10)], WORDS[_nights]]
 	if next_boss == night:
-		_track_text.text = "Night %d of %d  ·  the Bloated Captain comes tonight" % [night, _nights]
+		_track_text.text = head + "  ·  the Captain tonight"
 	elif next_boss > 0:
 		var d := next_boss - night
-		_track_text.text = "Night %d of %d  ·  Captain in %d night%s" % [night, _nights, d, "" if d == 1 else "s"]
+		_track_text.text = head + "  ·  Captain in %s" % WORDS[d]
 	else:
-		_track_text.text = "Night %d of %d" % [night, _nights]
+		_track_text.text = head
 	for i in _pips.get_child_count():
 		var n := i + 1
 		var look := "pip_done" if n < night or (n == night and state == NightDirector.State.LOST) \
@@ -272,11 +279,12 @@ func show_boss(on: bool, hp_frac: float) -> void:
 func _build_bar() -> void:
 	_build = PanelContainer.new()
 	_build.add_theme_stylebox_override("panel", UiKit.box("build_bar", 14, UiKit.BG, UiKit.EDGE, 6, 14.0))
+	(_build.get_theme_stylebox("panel") as StyleBox).content_margin_bottom = 19
 	add_child(_build)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 10)
 	_build.add_child(row)
-	for kind in [TowerTypes.Kind.LANTERN_POST, TowerTypes.Kind.FOG_BELLOWS, TowerTypes.Kind.SPIKE_BARRICADE]:
+	for kind in [TowerTypes.Kind.LANTERN_POST]:
 		var col := VBoxContainer.new()
 		col.add_theme_constant_override("separation", 0)
 		row.add_child(col)
@@ -289,6 +297,7 @@ func _build_bar() -> void:
 		b.pressed.connect(func() -> void: build_pressed.emit(kind))
 		col.add_child(b)
 		var key := UiKit.label("%d  ·  %d" % [kind + 1, TowerTypes.cost(kind)], 12, UiKit.DIM)
+		UiKit.numbers(key)
 		key.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		col.add_child(key)
 		_slots[kind] = [b, key]
@@ -351,8 +360,6 @@ func open_build(at: Vector2, cell: Vector2i, whys: Dictionary) -> void:
 ## A post's name and what its upgrades cost; `why_up` / `why_fork` are "" when possible.
 func open_tower(at: Vector2, t: Node2D, why_up: String, why_fork: String) -> void:
 	if not t is Tower:
-		_menu_clear(TowerTypes.KIND_NAMES[TowerTypes.Kind.SPIKE_BARRICADE if t is Barricade else TowerTypes.Kind.FOG_BELLOWS])
-		_menu_show(at)
 		return
 	var post := t as Tower
 	_menu_clear(TowerTypes.STAGE_NAMES[post.stage])

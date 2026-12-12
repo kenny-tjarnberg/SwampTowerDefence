@@ -34,8 +34,8 @@ const STEPS := [
 			"text": "Each night the cabin turns the first drowned away."},
 	{"id": "free_gas", "branch": 2, "name": "Still Air", "cost": 8,
 			"text": "The fog rolls in 20% slower at night."},
-	{"id": "iron_stakes", "branch": 2, "name": "Ironwood", "cost": 18,
-			"text": "Spike Barricades are 50% tougher."},
+	{"id": "iron_stakes", "branch": 2, "name": "Bright Hearth", "cost": 18,
+			"text": "The cabin's light burns the fog back 50% harder."},
 	{"id": "deep_mud", "branch": 2, "name": "Deep Mud", "cost": 32,
 			"text": "The drowned walk 8% slower."},
 	{"id": "second_sight", "branch": 2, "name": "Second Sight", "cost": 50,
@@ -126,7 +126,7 @@ func apply_bought() -> void:
 			"tallow_store": Mods.post_speed += 0.15
 			"keeper_flame": Mods.post_damage += 0.25
 			"shutters": Mods.shutters += 1
-			"iron_stakes": Mods.barricade_hp += 0.5
+			"iron_stakes": Mods.keeper_light += 0.5
 			"deep_mud": Mods.drowned_slow *= 0.92
 			"second_sight": Mods.relic_choices = 4
 			"salt_wreck": Mods.dawn_dust += 2

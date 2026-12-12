@@ -11,8 +11,6 @@ static var post_damage := 1.0
 static var post_burn := 1.0         ## how far a Lantern Post burns the fog back
 static var post_discount := 0       ## Glow Dust off every Lantern Post
 static var upgrade_discount := 0    ## Glow Dust off every upgrade
-static var bellows_speed := 1.0     ## Fog Bellows puffs per second
-static var barricade_hp := 1.0
 static var kill_bonus := 0.0        ## chance a put-down drowned pays 1 more Glow Dust
 static var dawn_dust := 0           ## extra Glow Dust every dawn
 static var start_dust := 0
@@ -31,8 +29,6 @@ static func reset() -> void:
 	post_burn = 1.0
 	post_discount = 0
 	upgrade_discount = 0
-	bellows_speed = 1.0
-	barricade_hp = 1.0
 	kill_bonus = 0.0
 	dawn_dust = 0
 	start_dust = 0

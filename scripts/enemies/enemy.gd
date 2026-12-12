@@ -41,7 +41,6 @@ enum Facing { SE, SW, NW, NE }   # the sheet's rows, in order
 var facing := Facing.SE
 var _anim := 0.0
 var done := false
-var bashing := false        # stopped at a Spike Barricade, bashing it
 ## Where it is on the grid, in tiles (the middle of a tile is x + 0.5).
 var gpos := Vector2.ZERO
 
@@ -90,26 +89,6 @@ func advance(delta: float) -> void:
 	_flash = maxf(_flash - delta, 0.0)
 	_bob += delta * 3.0
 	_step_time += delta
-	# a Spike Barricade on the next tile: stop at the edge of this tile and bash it
-	if route == LanePaths.Route.WALK and lanes.blockers.has(next_tile) and next_tile != current_tile():
-		var bar: Barricade = lanes.blockers[next_tile]
-		var edge := _centre(tile).lerp(_centre(next_tile), 0.35)
-		if gpos.distance_to(edge) < 0.05:
-			bashing = true
-			bar.hit(stats.bash * delta)
-			queue_redraw()
-			return
-		bashing = false
-		var step := current_speed() * delta
-		var to_edge := edge - gpos
-		gpos = edge if to_edge.length() <= step else gpos + to_edge.normalized() * step
-		if to_edge.length() > 0.001:
-			facing = facing_for(to_edge) as Facing
-			_anim += delta * SHEETS[kind].fps
-		_place()
-		queue_redraw()
-		return
-	bashing = false
 	var move := current_speed() * delta
 	var target := _centre(next_tile)
 	var to := target - gpos

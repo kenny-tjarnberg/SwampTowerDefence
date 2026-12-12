@@ -1,8 +1,7 @@
 class_name TowerBuilder
 extends RefCounted
-## Builds, upgrades and runs the towers. The design doc's rule: build only on dry ground
-## that is lit (clear of fog), paying Glow Dust from the Stock. The Spike Barricade goes on a
-## walking lane instead (it blocks it); the Fog Bellows must stand beside one.
+## Builds, upgrades and runs the Lantern Posts. The design doc's rule: build only on dry
+## ground that is lit (clear of fog), paying Glow Dust from the Stock.
 
 var isle: IsleMap
 var fog: FogGrid
@@ -30,83 +29,35 @@ func tower_at(cell: Vector2i) -> Node2D:
 	return null
 
 
-## Lantern Posts only (the ones you pick and upgrade).
 func lantern_at(cell: Vector2i) -> Tower:
 	return tower_at(cell) as Tower
 
 
-## Why this kind can't go here, or "" if it can.
+## Why a post can't go here, or "" if it can.
 func why_not(cell: Vector2i, kind := TowerTypes.Kind.LANTERN_POST) -> String:
 	if not fog.in_bounds(cell):
 		return "off the map"
 	var t := isle.tile_at(cell)
 	if tower_at(cell) != null or IsleDecor.taken_tiles().has(cell):
 		return "already taken"
-	if kind == TowerTypes.Kind.SPIKE_BARRICADE:
-		if not (t in [IsleMap.Tile.DRY, IsleMap.Tile.BEACH, IsleMap.Tile.MUD, IsleMap.Tile.BRIDGE]):
-			return "needs a walking lane: ground, beach, mud or a bridge"
-	elif not (t == IsleMap.Tile.DRY or t == IsleMap.Tile.DOCK):
+	if not (t == IsleMap.Tile.DRY or t == IsleMap.Tile.DOCK):
 		return "needs dry ground"
 	if fog.level(cell) > 0:
 		return "too foggy: build only on lit ground"
-	if kind == TowerTypes.Kind.FOG_BELLOWS and lane_for(cell).is_empty():
-		return "must stand beside a walking lane"
 	if not stock.can_pay(TowerTypes.cost(kind)):
 		return "needs %d Glow Dust" % TowerTypes.cost(kind)
 	return ""
-
-
-## The 6 lane tiles a Fog Bellows at `cell` would fill: the stretch of the nearest
-## walking lane that starts beside it and runs on toward the cabin.
-func lane_for(cell: Vector2i) -> Array[Vector2i]:
-	var best: Array[Vector2i] = []
-	if lanes == null:
-		return best
-	var best_d := INF
-	for s in lanes.spawn_tiles(LanePaths.Route.WALK):
-		var path := lanes.path_to_goal(LanePaths.Route.WALK, s)
-		for i in path.size():
-			var d := Vector2(path[i]).distance_to(Vector2(cell))
-			if d < best_d and d <= TowerTypes.BELLOWS.near and path[i] != cell:
-				best_d = d
-				best = []
-				for j in range(i, mini(i + TowerTypes.BELLOWS.lane_len, path.size())):
-					best.append(path[j])
-	return best
 
 
 func build(cell: Vector2i, kind := TowerTypes.Kind.LANTERN_POST) -> Node2D:
 	if why_not(cell, kind) != "":
 		return null
 	stock.pay(TowerTypes.cost(kind))
-	var tower: Node2D
-	match kind:
-		TowerTypes.Kind.LANTERN_POST:
-			var lp := Tower.new()
-			parent.add_child(lp)
-			lp.setup(cell, isle, fog, pulse_layer)
-			tower = lp
-		TowerTypes.Kind.FOG_BELLOWS:
-			var fb := FogBellows.new()
-			parent.add_child(fb)
-			fb.setup(cell, isle, fog, pulse_layer, lane_for(cell))
-			tower = fb
-		TowerTypes.Kind.SPIKE_BARRICADE:
-			var sb := Barricade.new()
-			parent.add_child(sb)
-			sb.setup(cell, lanes)
-			sb.broken.connect(func(b: Barricade) -> void: towers.erase(b))
-			tower = sb
-	towers.append(tower)
-	return tower
-
-
-## A new night: every Fog Bellows starts working, a moment after dark.
-func start_night() -> void:
-	for t in towers:
-		if t is FogBellows:
-			t.active = true
-			t.cooldown = 2.0
+	var lp := Tower.new()
+	parent.add_child(lp)
+	lp.setup(cell, isle, fog, pulse_layer)
+	towers.append(lp)
+	return lp
 
 
 ## Why this tower can't go up a stage (`alt` takes the Burner fork at tier 3), or "".
@@ -140,7 +91,5 @@ func tick(delta: float, enemies: Array[Enemy]) -> void:
 func clear() -> void:
 	for t in towers:
 		if is_instance_valid(t):
-			if t is Barricade and lanes != null:
-				lanes.blockers.erase(t.cell)
 			t.queue_free()
 	towers.clear()

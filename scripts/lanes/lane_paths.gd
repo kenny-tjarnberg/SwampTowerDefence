@@ -17,8 +17,6 @@ const REEDS_COST := 1.3
 var isle: IsleMap
 var fog: FogGrid
 var _grids := {}
-## Spike Barricades by tile: walkers stop at one and bash it (Barricade), swimmers pass.
-var blockers := {}
 
 
 func _init(map: IsleMap, fog_grid: FogGrid) -> void:

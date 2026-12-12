@@ -9,9 +9,9 @@ extends CanvasLayer
 signal relic_chosen(id: String)
 signal new_tide
 
-const INK := Color("d8d2b8")
-const DIM := Color("a9b09a")
-const GOLD := Color("f0d49a")
+const INK := UiKit.INK
+const DIM := UiKit.DIM
+const GOLD := UiKit.GOLD
 
 var lore: Lore
 var _dawn: Control
@@ -43,7 +43,7 @@ func _init(p_lore: Lore) -> void:
 	_cards = HBoxContainer.new()
 	_cards.alignment = BoxContainer.ALIGNMENT_CENTER
 	_cards.add_theme_constant_override("separation", 14)
-	_dawn.get_child(0).add_child(_cards)
+	_dawn.get_child(0).get_child(0).add_child(_cards)
 	_owned = _label(_dawn, "", 14, DIM)
 	_end = _panel()
 	_end_title = _label(_end, "", 38, GOLD)
@@ -51,7 +51,7 @@ func _init(p_lore: Lore) -> void:
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 14)
-	_end.get_child(0).add_child(row)
+	_end.get_child(0).get_child(0).add_child(row)
 	row.add_child(_button("Keeper's Lore", 20, show_lore))
 	row.add_child(_button("New Tide  (Enter)", 20, func() -> void: new_tide.emit()))
 	_lore = _panel()
@@ -61,21 +61,31 @@ func _init(p_lore: Lore) -> void:
 	_steps = HBoxContainer.new()   # the tree: one column per branch, top step first
 	_steps.alignment = BoxContainer.ALIGNMENT_CENTER
 	_steps.add_theme_constant_override("separation", 18)
-	_lore.get_child(0).add_child(_steps)
+	_lore.get_child(0).get_child(0).add_child(_steps)
 	var go := _button("Start the new Tide  (Enter)", 20, func() -> void: new_tide.emit())
 	go.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	_lore.get_child(0).add_child(go)
+	_lore.get_child(0).get_child(0).add_child(go)
 
 
 func _panel() -> Control:
 	var centre := CenterContainer.new()
+	centre.theme = UiKit.theme()
 	centre.set_anchors_preset(Control.PRESET_FULL_RECT)
 	centre.visible = false
 	add_child(centre)
+	var frame := PanelContainer.new()   # the HUD's wooden frame round each screen
+	var fs := StyleBoxFlat.new()   # dark wood and a brass edge, the HUD art's colours (its
+	fs.bg_color = Color(0.13, 0.08, 0.05, 0.96)   # 9-slice frames are made for small panels)
+	fs.border_color = Color(0.52, 0.38, 0.2)
+	fs.set_border_width_all(3)
+	fs.set_corner_radius_all(4)
+	fs.set_content_margin_all(24)
+	frame.add_theme_stylebox_override("panel", fs)
+	centre.add_child(frame)
 	var box := VBoxContainer.new()
 	box.custom_minimum_size = Vector2(760, 0)
 	box.add_theme_constant_override("separation", 10)
-	centre.add_child(box)
+	frame.add_child(box)
 	return centre
 
 
@@ -86,25 +96,24 @@ func _label(panel: Control, text: String, size: int, color: Color) -> Label:
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.add_theme_font_size_override("font_size", size)
 	l.add_theme_color_override("font_color", color)
-	panel.get_child(0).add_child(l)
+	panel.get_child(0).get_child(0).add_child(l)
 	return l
 
 
 func _button(text: String, size: int, cb: Callable) -> Button:
-	var b := Button.new()
-	b.text = text
-	b.focus_mode = Control.FOCUS_NONE
-	b.add_theme_font_size_override("font_size", size)
-	b.add_theme_color_override("font_color", INK)
-	for state in ["normal", "hover", "pressed", "disabled"]:
+	var b := UiKit.button(text, size, "card", Vector2.ZERO)   # no card art: warm plain boxes
+	var looks := {"normal": [Color(0.2, 0.13, 0.08), Color(0.45, 0.33, 0.18)],
+			"hover": [Color(0.28, 0.19, 0.1), UiKit.GOLD], "pressed": [Color(0.34, 0.24, 0.12), UiKit.GOLD],
+			"disabled": [Color(0.1, 0.07, 0.05), Color(0.25, 0.2, 0.15)]}
+	for state in looks:
 		var s := StyleBoxFlat.new()
-		s.bg_color = {"normal": Color(0.10, 0.13, 0.11), "hover": Color(0.20, 0.22, 0.15),
-				"pressed": Color(0.30, 0.25, 0.14), "disabled": Color(0.07, 0.08, 0.08)}[state]
-		s.border_color = Color(0.55, 0.46, 0.28) if state != "disabled" else Color(0.2, 0.2, 0.18)
-		s.set_border_width_all(1)
-		s.set_corner_radius_all(5)
-		s.set_content_margin_all(8)
+		s.bg_color = looks[state][0]
+		s.border_color = looks[state][1]
+		s.set_border_width_all(2)
+		s.set_corner_radius_all(4)
+		s.set_content_margin_all(12)
 		b.add_theme_stylebox_override(state, s)
+	b.add_theme_stylebox_override("hover_pressed", b.get_theme_stylebox("pressed"))
 	b.pressed.connect(cb)
 	return b
 
@@ -174,6 +183,7 @@ func show_lore() -> void:
 		var col := VBoxContainer.new()
 		col.add_theme_constant_override("separation", 6)
 		var head := Label.new()
+		head.add_theme_font_size_override("font_size", 22)
 		head.text = Lore.BRANCHES[branch]
 		head.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		head.add_theme_font_size_override("font_size", 20)
@@ -202,7 +212,7 @@ func show_lore() -> void:
 
 func _learned_box() -> StyleBox:
 	var s := StyleBoxFlat.new()
-	s.bg_color = Color(0.22, 0.19, 0.10)
+	s.bg_color = Color(0.36, 0.26, 0.1)
 	s.border_color = GOLD
 	s.set_border_width_all(2)
 	s.set_corner_radius_all(5)

@@ -3,8 +3,6 @@ class_name Guide
 
 const TOWERS := {
 	TowerTypes.Kind.LANTERN_POST: "Every 1.5 s it sends out a pulse of light that hurts every drowned in reach. Its light burns the fog back around it, but it can't see into Thick fog.\nUpgrade it twice, then pick the Lighthouse Lens (far reach) or the Burner Lantern (hits harder, burns more fog).",
-	TowerTypes.Kind.FOG_BELLOWS: "Blows fog down the nearest lane every 12 s. Fog slows the drowned and makes them lose their way, but hides them from your lanterns: use it where no lantern is watching.\nBuild it beside a lane.",
-	TowerTypes.Kind.SPIKE_BARRICADE: "Stakes across a lane or a bridge. Walkers stop and bash it until it breaks (200 HP).\nBuild it right on the lane.",
 }
 
 
@@ -36,11 +34,11 @@ static func panel_text() -> String:
 	for lv in 4:
 		lines.append("  • " + fog_line(lv))
 	lines.append("")
-	lines.append("[b]Your defences[/b]  (click a tile, or keys 1 2 3)")
+	lines.append("[b]The Lantern Post[/b]  (click a tile, or key 1)")
 	for k in TOWERS:
 		lines.append("  • [b]%s[/b] (%d Glow Dust): %s" % [TowerTypes.KIND_NAMES[k], TowerTypes.cost(k),
 				TOWERS[k].replace("\n", " ")])
 	lines.append("")
-	lines.append("[b]Keys[/b]  Enter start · Space pause · T speed · 1 2 3 build · U upgrade · Esc cancel · H this guide")
+	lines.append("[b]Keys[/b]  Enter start · Space pause · T speed · 1 build · U upgrade · Esc cancel · H this guide")
 	lines.append("[b]Camera[/b]  Wheel to zoom, hold the right mouse button to pan, Home to go back.")
 	return "\n".join(lines)
