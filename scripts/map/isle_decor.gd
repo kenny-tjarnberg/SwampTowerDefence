@@ -30,7 +30,7 @@ const STANDING := [
 	["dead_tree", Vector2(9.6, 21.6), true],
 	["swamp_tree", Vector2(26.6, 1.6), false],
 	# in the water
-	["village_roof", Vector2(13.0, 22.5), false],        # a drowned cottage, roof and all
+	["village_roof", Vector2(3.5, 16.2), false],        # a drowned cottage, roof and all
 	["village_chimney", Vector2(9.0, 23.0), false],
 	["village_rowboat", Vector2(6.6, 8.6), true],
 	["ferry_post_broken", Vector2(7.6, 11.4), false],   # by the channel's mouth at the dock
@@ -38,7 +38,7 @@ const STANDING := [
 	["dead_snag", Vector2(27.6, 18.6), true],
 	["cypress_knees", Vector2(8.6, 4.6), false],
 	["cypress_knees", Vector2(24.6, 16.6), true],
-	["cypress_knees", Vector2(5.6, 16.6), false],
+	["cypress_knees", Vector2(7.6, 16.8), false],
 	["cypress", Vector2(12.6, 1.6), true],
 	["dead_snag", Vector2(2.6, 6.6), false],
 	["dead_tree", Vector2(30.6, 16.8), false],

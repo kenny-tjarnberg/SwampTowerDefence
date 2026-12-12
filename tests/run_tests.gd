@@ -26,6 +26,7 @@ func _initialize() -> void:
 	_test_bridges_land()
 	_test_tide_loop()
 	_test_south_shore()
+	_test_water_props()
 	_test_enemy_speeds()
 	_test_cabin_lives()
 	_test_night_plan()
@@ -292,6 +293,35 @@ func _run(director: NightDirector, seconds: float, each: Callable = Callable()) 
 		t += 0.05
 
 
+func _test_water_props() -> void:
+	# the drowned things stand in open water, clear of every isle (owner: "the house
+	# thing is on the isle"); the roof is big, so it needs open water all round it
+	var isle := IsleMap.new()
+	var wet := ["village_roof", "village_chimney", "village_rowboat", "ferry_post_broken", "dead_snag", "cypress_knees"]
+	var bad: Array[String] = []
+	var in_water := false  # the list's water part starts at the first cottage roof
+	for p in IsleDecor.STANDING:
+		in_water = in_water or p[0] == "village_roof"
+		if not in_water or not wet.has(p[0]):
+			continue
+		var reach := 1.6 if p[0] == "village_roof" else 0.0
+		var at: Vector2 = p[1]
+		for dy in range(-2, 3):
+			for dx in range(-2, 3):
+				var c := Vector2i(floor(at.x) + dx, floor(at.y) + dy)
+				if (Vector2(c) + Vector2(0.5, 0.5)).distance_to(at) <= reach + 0.71 and not isle.is_water(c) \
+						and isle.tile_at(c) != IsleMap.Tile.BRIDGE and fog_in(c):
+					bad.append("%s at %s" % [p[0], at])
+	for b in bad:
+		print("  on land: ", b)
+	_check(bad.is_empty(), "the drowned cottage and the other water props stand clear of the isles")
+	isle.free()
+
+
+func fog_in(c: Vector2i) -> bool:
+	return c.x >= 0 and c.y >= 0 and c.x < IsleMap.WIDTH and c.y < IsleMap.HEIGHT
+
+
 func _test_south_shore() -> void:
 	var w := _world()
 	var d: NightDirector = w.director
@@ -363,6 +393,24 @@ func _test_bridges_land() -> void:
 					if isle.is_dry(c + d) or isle.tile_at(c + d) in [IsleMap.Tile.MUD, IsleMap.Tile.REEDS]:
 						touches = true
 				docks_ok = docks_ok and touches
+	# the deck art hangs a little past its last tile, up the screen (towards -y for a deck
+	# along x, -x for one along y): the far shore must be land there too, or the end
+	# shows over water (owner: "the nw dock does not connect properly to the isle")
+	var ends_ok := true
+	for y in IsleMap.HEIGHT:
+		for x in IsleMap.WIDTH:
+			var c := Vector2i(x, y)
+			if isle.tile_at(c) != IsleMap.Tile.BRIDGE:
+				continue
+			for step in [Vector2i(1, 0), Vector2i(0, 1)]:
+				var far: Vector2i = c + step
+				if isle.tile_at(far) == IsleMap.Tile.BRIDGE or isle.is_water(far) or not solid.call(c - step):
+					continue
+				var side: Vector2i = far + (Vector2i(0, -1) if step.x == 1 else Vector2i(-1, 0))
+				if isle.is_water(side):
+					ends_ok = false
+					print("  bridge end at ", far, " has water at ", side)
+	_check(ends_ok, "every bridge's far end lands on enough shore to hold its deck")
 	_check(ok, "every bridge reaches land at both ends")
 	_check(docks_ok, "every dock touches land")
 	isle.free()
