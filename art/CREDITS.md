@@ -65,7 +65,8 @@ Range ring (`fx/range_ring.png`): one thin flat ring, 232 x 124, centred on the 
 Fog Bellows (`towers/fog_bellows.png`): 3 frames of 193 x 173 in a row: idle, half
 squeezed with a small puff, shut with a big puff (play idle, half, shut, half, idle).
 Spike Barricade (`towers/spike_barricade.png`): 2 frames of 181 x 178: whole, damaged.
-For both, the bottom middle of a frame is the footing's front corner; draw the bellows
+For both, the footing's front corner is at the middle of the frame, row 167 for the
+bellows (its puff hangs 5 px lower) and row 177, the bottom, for the barricade; draw the bellows
 at scale 0.326 and the barricade at 0.313 (footing 56 game px wide). They stand about
 54 to 56 game px tall: under the cabin, a bit taller than Charlie (40).
 Fog blast (`fx/fog_blast.png`): 4 frames of 90 x 43, bottoms on one line, the cloud's
