@@ -32,7 +32,7 @@ const SHEETS := {
 		"frame": 224.0, "feet_y": 216.0, "scale": 0.212, "fps": 8.0, "bar": -48.0},  # 42 px tall
 	EnemyTypes.Kind.BONE_CRAB: {
 		"tex": preload("res://art/enemies/bone_crab.png"),
-		"frame": 128.0, "feet_y": 120.0, "scale": 0.268, "fps": 14.0, "bar": -30.0},  # 30 px wide
+		"frame": 128.0, "feet_y": 120.0, "scale": 0.268, "fps": 8.0, "bar": -30.0},  # 30 px wide
 }
 enum Facing { SE, SW, NW, NE }   # the sheet's rows, in order
 var facing := Facing.SE
@@ -188,7 +188,7 @@ func _draw() -> void:
 	var sc: float = sheet.scale
 	var dest := Rect2(Vector2(-f / 2.0, -sheet.feet_y) * sc, Vector2(f, f) * sc)
 	var src := Rect2(Vector2(posmod(int(_anim), 8), facing) * f, Vector2(f, f))
-	var tint := Color(1.6, 1.5, 1.3) if _flash > 0.0 else IsleMap.NIGHT  # daylight art, dimmed like the isle
+	var tint := Color(1.6, 1.5, 1.3) if _flash > 0.0 else Color.WHITE  # night comes from the CanvasModulate
 	draw_texture_rect_region(sheet.tex, dest, src, tint)
 	if hp < max_hp:
 		var w := r * 2.0

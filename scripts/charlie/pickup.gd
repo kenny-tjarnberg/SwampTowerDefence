@@ -35,9 +35,12 @@ func setup(p_kind: String, p_amount: int, at: Vector2, isle: IsleMap) -> void:
 	_sprite.offset = Vector2(-size.x / 2.0, -size.y + 2.0)
 	_sprite.scale = Vector2.ONE * SCALE[kind]
 	_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	_sprite.modulate = IsleMap.NIGHT
 	add_child(_sprite)
 	_t = randf() * TAU
+	if kind == "glow_dust" or kind == "bog_gas":  # the jars glow a little through the dark
+		var g := LanternGlow.make(26.0, 0.55, Color(0.75, 1.0, 0.55) if kind == "glow_dust" else Color(0.5, 0.95, 0.85))
+		g.position = Vector2(0, -6)
+		add_child(g)
 
 
 ## A slow brightening so pickups can be spotted in the dark (no drawn glow: the art's
@@ -45,7 +48,7 @@ func setup(p_kind: String, p_amount: int, at: Vector2, isle: IsleMap) -> void:
 func _process(delta: float) -> void:
 	_t += delta * 2.2
 	var k := 0.85 + 0.25 * (0.5 + 0.5 * sin(_t))
-	_sprite.modulate = IsleMap.NIGHT * Color(k, k, k)
+	_sprite.modulate = Color(k, k, k)
 
 
 func label() -> String:

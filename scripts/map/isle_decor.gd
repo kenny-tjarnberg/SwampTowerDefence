@@ -88,5 +88,4 @@ static func _sprite(art: String, flip: bool) -> Sprite2D:
 	var k: float = SCALES.get(art, SCALE)
 	spr.scale = Vector2(k, k)
 	spr.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	spr.modulate = IsleMap.NIGHT  # daylight art, dimmed like the isle
 	return spr

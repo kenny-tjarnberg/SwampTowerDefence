@@ -44,7 +44,6 @@ func setup(p_cell: Vector2i, p_isle: IsleMap, p_fog: FogGrid, p_fx_layer: Node2D
 	_sprite.offset = Vector2(-FRAME.x / 2.0, -FOOT_ROW)
 	_sprite.scale = Vector2(SCALE, SCALE)
 	_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	_sprite.modulate = IsleMap.NIGHT  # daylight art, dimmed like the isle
 	# faces the way it blows: the art blows to the right on screen
 	_sprite.flip_h = _blow_dir().x < 0.0
 	add_child(_sprite)

@@ -331,7 +331,7 @@ func _test_enemy_speeds() -> void:
 	w.fog.set_fog(Vector2i(12, 8), 1.0)
 	_check(is_equal_approx(sailor.current_speed(), 0.6 * 0.9), "Haze slows the drowned by 10%")
 	var crab := d.spawn(EnemyTypes.Kind.BONE_CRAB, Vector2i(10, 8))
-	_check(is_equal_approx(crab.current_speed(), 1.6 * 0.75), "mud slows a Bone Crab by 25%")
+	_check(is_equal_approx(crab.current_speed(), 1.0 * 0.75), "mud slows a Bone Crab by 25%")
 	_check(is_equal_approx(sailor.max_hp, 60.0 * 1.12) and is_equal_approx(crab.max_hp, 25.0 * 1.12),
 			"night 1 drowned have 12% more HP")
 	_free_world(w)

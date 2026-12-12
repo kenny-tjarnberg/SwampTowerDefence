@@ -109,10 +109,17 @@ func _ready() -> void:
 	overlay.position = MAP_ORIGIN
 	add_child(overlay)
 	overlay.setup(fog, isle.bounds_px(), isle)
-	overlay.modulate = Color(0.78, 0.84, 0.84)  # night fog, not daylight white
+	overlay.modulate = Color(1.34, 1.31, 1.24)  # pale night fog: (0.78, 0.84, 0.84) after the night tint
 
+	# night over the whole world, the main game's way: one CanvasModulate, so lanterns can
+	# light it back up (the HUD sits on its own layer, untouched)
+	var night := CanvasModulate.new()
+	night.color = IsleMap.NIGHT
+	add_child(night)
 	pulse_layer = Node2D.new()
 	pulse_layer.position = MAP_ORIGIN
+	# the light pulses, ghost and range ring keep their full brightness through the night
+	pulse_layer.modulate = Color(1.0 / IsleMap.NIGHT.r, 1.0 / IsleMap.NIGHT.g, 1.0 / IsleMap.NIGHT.b)
 	add_child(pulse_layer)
 	builder = TowerBuilder.new(isle, fog, stock, director, pulse_layer, lanes)
 	director.night_cleared.connect(_on_dawn)
@@ -251,7 +258,7 @@ func try_again() -> void:
 	reset_demo_fog()
 	lose_screen.visible = false
 	isle.queue_redraw()
-	block.queue_redraw()
+	block.update_lights()
 
 
 func _add_keeper_light() -> void:

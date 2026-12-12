@@ -24,13 +24,15 @@ var cabin: CabinLives
 ## Which light each window (index into cabin.lit) is: 0-2 the art's windows,
 ## 3 the porch lantern. Nearest-first matches the windows facing the beach.
 var _slots: Array[int] = []
+## Warm flickering lights (LanternGlow) per life, and the Keeper's Light on the chimney.
+var _glows: Array[LanternGlow] = []
+var _keeper: LanternGlow
 
 
 func setup(lives: CabinLives, footprint_centre: Vector2) -> void:
 	cabin = lives
 	position = Iso.to_screen(footprint_centre)
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	modulate = IsleMap.NIGHT
 	# each window tile gets the light nearest it on the art: the front corner tile the
 	# gable window, the left and right tiles their wall windows, the back tile the lantern
 	var front := Vector2i(-99, -99)
@@ -46,7 +48,33 @@ func setup(lives: CabinLives, footprint_centre: Vector2) -> void:
 			_slots.append(2)
 		else:
 			_slots.append(3)
-	cabin.window_snuffed.connect(func(_i: int) -> void: queue_redraw())
+	var size := Vector2(ART.get_size()) * SCALE
+	var origin := (FOOT - Vector2(size.x / 2.0, size.y)).round()
+	for i in _slots.size():
+		var slot := _slots[i]
+		var glow: LanternGlow
+		if slot < WINDOWS.size():
+			glow = LanternGlow.make(42.0, 0.6)
+			glow.position = origin + WINDOWS[slot] * SCALE
+		else:
+			glow = LanternGlow.make(60.0, 0.7)
+			glow.position = LANTERN_AT + Vector2(0, -30)
+		add_child(glow)
+		_glows.append(glow)
+	_keeper = LanternGlow.make(100.0, 0.7)
+	_keeper.position = origin + CHIMNEY * SCALE + Vector2(0, -6)
+	add_child(_keeper)
+	cabin.window_snuffed.connect(func(_i: int) -> void: update_lights())
+	update_lights()
+
+
+func update_lights() -> void:
+	var lit_any := false
+	for i in _glows.size():
+		_glows[i].visible = cabin.lit[i]
+		lit_any = lit_any or cabin.lit[i]
+	_keeper.visible = lit_any
+	queue_redraw()
 
 
 func _draw() -> void:
@@ -55,25 +83,15 @@ func _draw() -> void:
 	# shadow on the ground under the deck
 	draw_colored_polygon(Iso.ellipse(Vector2(0.15, 0.15), 1.35, 24), Color(0, 0, 0, 0.3))
 	draw_texture_rect(ART, Rect2(origin, size), false)
-	var lit_any := false
 	for i in _slots.size():
 		var lit: bool = cabin.lit[i]
-		lit_any = lit_any or lit
 		var slot := _slots[i]
 		if slot < WINDOWS.size():
 			var centre: Vector2 = origin + WINDOWS[slot] * SCALE
-			if lit:
-				draw_circle(centre, 9.0, Color(1.0, 0.8, 0.4, 0.18))
-			else:
+			if not lit:
 				var ws := WINDOW_SIZE * SCALE
 				draw_rect(Rect2(centre - ws / 2.0, ws), Color(0.05, 0.04, 0.04, 0.92))
 		else:
 			var pole: Texture2D = POLE_LIT if lit else POLE
 			var ps := Vector2(pole.get_size()) * 0.55
 			draw_texture_rect(pole, Rect2((LANTERN_AT - Vector2(ps.x / 2.0, ps.y)).round(), ps), false)
-	# the Keeper's Light on the chimney: goes out with the last life
-	var lamp := origin + CHIMNEY * SCALE + Vector2(0, -6)
-	if lit_any:
-		draw_circle(lamp, 24.0, Color(1.0, 0.8, 0.4, 0.10))
-		draw_circle(lamp, 11.0, Color(1.0, 0.82, 0.45, 0.25))
-		draw_circle(lamp, 4.0, Color(1.0, 0.88, 0.55, 0.95))

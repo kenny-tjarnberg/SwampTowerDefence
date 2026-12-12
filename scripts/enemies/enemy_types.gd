@@ -17,7 +17,7 @@ const STATS := {
 	Kind.BONE_CRAB: {
 		"name": "Bone Crab",
 		"hp": 25.0,
-		"speed": 1.6,
+		"speed": 1.0,          # owner: "the crabs are abit to fast" (was 1.6)
 		"route": LanePaths.Route.WALK,
 		"radius": 9.0,
 		"bash": 6.0,

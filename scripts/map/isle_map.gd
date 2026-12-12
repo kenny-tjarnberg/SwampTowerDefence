@@ -146,7 +146,8 @@ const TUFT := preload("res://art/props/grass_tuft.png")
 ## (owner: "what are the dark green squares? they dont fit in"). Every land tile shows
 ## the main game's ground as painted; the reeds and the lanes tell the tiles apart.
 const GROUND_TINT := {}
-## Night falls over the whole isle (the main game's art is painted in daylight).
+## Night falls over the whole isle (the main game's art is painted in daylight): main.gd puts
+## this on a CanvasModulate, as the main game does, so lanterns (LanternGlow) light it up.
 const NIGHT := Color(0.58, 0.64, 0.68)
 const DEEP_SHADE := Color(0.7, 0.75, 0.78)
 ## How far the open water runs past the map, in px (well past the widest zoom-out).
@@ -158,7 +159,6 @@ var _plants: Node2D
 
 func _ready() -> void:
 	texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
-	modulate = NIGHT
 	# 2x art shown smaller is drawn smooth, on its own layer above the ground
 	_plants = Node2D.new()
 	_plants.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR

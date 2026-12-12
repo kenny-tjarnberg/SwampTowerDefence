@@ -44,6 +44,11 @@ var walking := false
 var _anim := 0.0
 var _body: Sprite2D
 var _staff: Sprite2D
+var _glow: LanternGlow
+## Where the lantern hangs from his feet (SwampGame charlie_gear_data STAFF_LIGHTS),
+## for the unflipped sheet: the front rows face right, the back rows face left.
+const LAMP_FRONT := Vector2(16, -29)
+const LAMP_BACK := Vector2(-16, -29)
 
 
 func setup(p_isle: IsleMap, p_fog: FogGrid, at: Vector2) -> void:
@@ -52,6 +57,8 @@ func setup(p_isle: IsleMap, p_fog: FogGrid, at: Vector2) -> void:
 	gpos = at
 	_body = _layer(BODY)
 	_staff = _layer(STAFF)
+	_glow = LanternGlow.make(80.0, 0.7)  # SwampGame's Charlie lantern: warm, 80 px
+	add_child(_glow)
 	add_lantern()
 	_place()
 
@@ -65,7 +72,6 @@ func _layer(tex: Texture2D) -> Sprite2D:
 	s.offset = Vector2(-FRAME / 2.0, -FEET_Y)
 	s.scale = Vector2(SCALE, SCALE)
 	s.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	s.modulate = IsleMap.NIGHT
 	add_child(s)
 	return s
 
@@ -106,6 +112,9 @@ func _place() -> void:
 		fog.lights[light_index]["pos"] = gpos
 	var row: int = ROWS[("walk_" if walking else "idle_") + ("back" if facing_back else "front")]
 	var f := row * COLUMNS + int(_anim) % COLUMNS
+	if _glow:
+		var lamp := LAMP_BACK if facing_back else LAMP_FRONT
+		_glow.position = Vector2(-lamp.x if flip else lamp.x, lamp.y)
 	for s in [_body, _staff]:
 		s.frame = f
 		s.flip_h = flip

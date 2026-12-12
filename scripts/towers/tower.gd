@@ -29,6 +29,8 @@ var cooldown := 0.0
 var pulses := 0                   # counted for tests and tuning
 var _sprite: Sprite2D
 var _light := -1
+var _glow: LanternGlow
+const GLOW_RADIUS := 80.0       # px of warm light round the lamp
 
 
 func setup(p_cell: Vector2i, p_isle: IsleMap, p_fog: FogGrid, p_pulse_layer: Node2D) -> void:
@@ -43,6 +45,8 @@ func setup(p_cell: Vector2i, p_isle: IsleMap, p_fog: FogGrid, p_pulse_layer: Nod
 	_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS  # shrunk art stays clean
 	add_child(_sprite)
 	_light = fog.add_light(centre(), 1.0, LIGHT_RATE)
+	_glow = LanternGlow.make(GLOW_RADIUS, 0.85)
+	add_child(_glow)
 	set_stage(TowerTypes.Stage.T1)
 
 
@@ -61,6 +65,11 @@ func set_stage(s: int) -> void:
 	# bottom middle of the art on the tile's front corner, i.e. FOOT_TO_CENTRE below the centre
 	_sprite.offset = Vector2(-size.x / 2.0, -size.y + FOOT_TO_CENTRE)
 	fog.lights[_light]["radius"] = stats.burn
+	# the warm glow sits at the lamp, near the top of the post; the Burner burns hotter
+	_glow.position = Vector2(0, FOOT_TO_CENTRE - stats.height * 0.82)
+	_glow.texture_scale = GLOW_RADIUS * (1.0 + 0.12 * stats.burn) * 2.0 / 128.0
+	_glow.color = LanternGlow.WARM if s != TowerTypes.Stage.BURNER else Color(1.0, 0.55, 0.3)
+	_glow.base_energy = 0.75 + 0.08 * level_of(s)
 
 
 ## Reach in tiles right now: shorter when the post stands in fog.
@@ -114,3 +123,8 @@ func _show_pulse() -> void:
 	tw.parallel().tween_property(fx, "modulate:a", 0.0, PULSE_TIME).from(1.0) \
 			.set_ease(Tween.EASE_IN)
 	tw.tween_callback(fx.queue_free)
+
+
+## 0 for tier 1 up to 3 for the tier-4 forks (a brighter lamp each step).
+static func level_of(s: int) -> int:
+	return mini(s, 3)
