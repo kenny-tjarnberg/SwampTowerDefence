@@ -32,7 +32,7 @@ const SHEETS := {
 		"frame": 224.0, "feet_y": 216.0, "scale": 0.212, "fps": 8.0, "bar": -48.0},  # 42 px tall
 	EnemyTypes.Kind.BONE_CRAB: {
 		"tex": preload("res://art/enemies/bone_crab.png"),
-		"frame": 128.0, "feet_y": 120.0, "scale": 0.268, "fps": 8.0, "bar": -30.0},  # 30 px wide
+		"frame": 128.0, "feet_y": 120.0, "scale": 0.268, "fps": 10.0, "bar": -30.0},  # 30 px wide
 }
 enum Facing { SE, SW, NW, NE }   # the sheet's rows, in order
 var facing := Facing.SE
