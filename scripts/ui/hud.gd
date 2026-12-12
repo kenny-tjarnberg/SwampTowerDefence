@@ -26,8 +26,8 @@ const BOSS_PIP := 30.0
 const WORDS := ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"]
 
 var _top: PanelContainer
-var _lights: Label
-var _dust: Label
+var _lights: Digits
+var _dust: Digits
 var _marks: Label
 var _start: Button
 var _count: Label
@@ -100,7 +100,7 @@ func _build_top() -> void:
 
 
 ## An icon with a number under it, at an end of the top panel.
-func _counter(row: HBoxContainer, art: String, fallback: Texture2D, tip: String) -> Label:
+func _counter(row: HBoxContainer, art: String, fallback: Texture2D, tip: String) -> Digits:
 	var box := HBoxContainer.new()   # icon and number side by side, like the frames' plaques
 	box.custom_minimum_size = Vector2(78, 0)
 	box.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -122,10 +122,10 @@ func _counter(row: HBoxContainer, art: String, fallback: Texture2D, tip: String)
 		var word := UiKit.label("LIGHTS", 11, UiKit.DIM)
 		word.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		box.add_child(word)
-	var n := UiKit.label("0", 26, UiKit.GOLD)
-	UiKit.numbers(n)
+	var n := Digits.new(1.5)   # the art thread's bone digits
 	n.custom_minimum_size = Vector2(34, 0)
-	n.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	n.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	n.text = "0"
 	box.add_child(n)
 	return n
 
@@ -289,7 +289,7 @@ func _build_bar() -> void:
 		col.add_theme_constant_override("separation", 0)
 		row.add_child(col)
 		var b := UiKit.button("", 12, "slot", Vector2(SLOT, SLOT))
-		b.icon = UiKit.tex("icon_" + TowerTypes.KIND_NAMES[kind].to_snake_case(), UiKit.tower_icon(kind, 40))
+		b.icon = UiKit.tex("icon_tower_" + TowerTypes.KIND_NAMES[kind].to_snake_case(), UiKit.tower_icon(kind, 40))
 		b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		b.expand_icon = false
 		b.toggle_mode = true
@@ -373,7 +373,7 @@ func open_tower(at: Vector2, t: Node2D, why_up: String, why_fork: String) -> voi
 			var why: String = why_fork if alt else why_up
 			var b := UiKit.button("  %s   %d" % [TowerTypes.stage_name(post.kind, next), TowerTypes.upgrade_cost(next)], 15,
 					"menu_row", Vector2(230, 40))
-			b.icon = UiKit.icon(TowerTypes.art(post.kind, next), 1, 0, 30)
+			b.icon = UiKit.icon(TowerTypes.art(post.kind, next), TowerTypes.SHEET[post.kind].x, 0, 30, TowerTypes.SHEET[post.kind].y)
 			b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 			b.disabled = why != ""
 			b.tooltip_text = why if why != "" else "Upgrade  [%s]" % ("Shift+U" if alt else "U")

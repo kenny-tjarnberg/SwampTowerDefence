@@ -6,13 +6,14 @@ extends Node2D
 ##   Harpoon Stump:  a harpoon at the toughest drowned in reach (the Captain first).
 ##   Witch Cauldron: a glob of sludge onto the thickest group: hurts and slows all in it.
 ## Each keeps the fog off its own ground. Art (art/CREDITS.md): one picture per stage
-## and shot/hit sprites; code only moves, scales, fades, flips and swaps frames (the
-## owner's rule: no graphics drawn in code). Until the art thread's sprites land, map
-## props stand in.
+## and shot/hit sprites (art/CREDITS.md "Animated towers"); code only moves, scales,
+## turns, fades, flips and swaps frames (the owner's rule: no graphics drawn in code).
 
 signal fired(tower: Tower, hits: int)
 
-const FOOT_TO_CENTRE := 14.0      # art px from the picture's bottom to the tile centre
+const FOOT_TO_CENTRE := 0.0       # the sheets' footing point sits on the tile centre
+const IDLE_FPS := 8.0
+const ATTACK_FPS := 14.0
 const LIGHT_RATE := 1.0           # fog levels per second it keeps off its ground
 const FLIGHT := {TowerTypes.Kind.CROW_ROOST: 0.25, TowerTypes.Kind.HARPOON_STUMP: 0.15,
 		TowerTypes.Kind.WITCH_CAULDRON: 0.55}
@@ -29,7 +30,10 @@ var shots := 0                    # counted for tests and tuning
 var _sprite: Sprite2D
 var _light := -1
 var _glow: LanternGlow
-var _flying: Array[Dictionary] = []   # shots in the air: {t, targets, at}
+var _flying: Array[Dictionary] = []   # shots on their way: {t, targets, at}
+var _anim_t := 0.0
+var _attacking := false
+var _facing := 0                  # harpoon rows: 0 SE, 1 SW, 2 NW, 3 NE
 var _enemies: Array[Enemy] = []
 
 
@@ -59,16 +63,17 @@ func centre() -> Vector2:
 func set_stage(s: int) -> void:
 	stage = s as TowerTypes.Stage
 	stats = TowerTypes.stats(kind, s)
-	var tex := TowerTypes.art(kind, s)
-	_sprite.texture = tex
-	var size := Vector2(tex.get_size())
-	var k: float = stats.height / size.y
+	_sprite.texture = TowerTypes.art(kind, s)
+	var sheet: Vector2i = TowerTypes.SHEET[kind]
+	_sprite.hframes = sheet.x
+	_sprite.vframes = sheet.y
+	var k: float = TowerTypes.STAGE_SCALE[s]
 	_sprite.scale = Vector2(k, k)
-	# bottom middle of the art on the tile's front corner, i.e. FOOT_TO_CENTRE below the centre
-	_sprite.offset = Vector2(-size.x / 2.0, -size.y + FOOT_TO_CENTRE / k)
+	_sprite.offset = -TowerTypes.FOOTING   # the footing centre on the tile centre
+	_show_frame()
 	fog.lights[_light]["radius"] = 1.0 * Mods.post_burn
 	if _glow:
-		_glow.position = Vector2(0, FOOT_TO_CENTRE - stats.height * 0.3)
+		_glow.position = Vector2(0, -24)
 
 
 ## Reach in tiles right now. Crows fly over the fog; the others see less in it.
@@ -143,10 +148,39 @@ func _on_line(aim: Vector2, enemies: Array[Enemy]) -> Array[Enemy]:
 	return out
 
 
+## Starts the attack: the shot leaves on the sheet's SHOT_FRAME, flies, then lands.
 func _shoot(targets: Array[Enemy], at: Vector2) -> void:
+	var d := isle.grid_to_local(at) - position
+	if d.y >= 0.0:
+		_facing = 0 if d.x >= 0.0 else 1
+	else:
+		_facing = 2 if d.x < 0.0 else 3
+	_attacking = true
+	_anim_t = 0.0
+	var windup := TowerTypes.SHOT_FRAME / ATTACK_FPS
 	var t: float = FLIGHT[kind]
-	_flying.append({"t": t, "targets": targets, "at": at})
-	_show_shot(at, t)
+	_flying.append({"t": windup + t, "targets": targets, "at": at})
+	_show_shot(at, t, windup)
+
+
+func _process(delta: float) -> void:
+	_anim_t += delta
+	if _attacking and _anim_t * ATTACK_FPS >= TowerTypes.ATTACK_FRAMES[kind]:
+		_attacking = false
+		_anim_t = 0.0
+	_show_frame()
+
+
+func _show_frame() -> void:
+	if _sprite == null:
+		return
+	var harpoon := kind == TowerTypes.Kind.HARPOON_STUMP
+	if _attacking:
+		var f := mini(int(_anim_t * ATTACK_FPS), TowerTypes.ATTACK_FRAMES[kind] - 1)
+		_sprite.frame_coords = Vector2i(f, 4 + _facing if harpoon else 1)
+	else:
+		var f := int(_anim_t * IDLE_FPS) % int(TowerTypes.IDLE_FRAMES[kind])
+		_sprite.frame_coords = Vector2i(f, _facing if harpoon else 0)
 
 
 ## Shots whose flight is over do their work.
@@ -175,33 +209,50 @@ func _land(delta: float) -> void:
 		_show_hit(s.at)
 
 
-# --- what you see: stand-in sprites until the art thread's land -----------------
+# --- what you see: the art thread's shots and hits ------------------------------
 
-const CROW := preload("res://art/life/heron_fly.png")
-const GLOB := preload("res://art/life/bubble_big.png")
-const SPLASH := [preload("res://art/life/splash_0.png"), preload("res://art/life/splash_1.png"),
-		preload("res://art/life/splash_2.png")]
+const CROW := preload("res://art/fx/crow_flight.png")          # 4 frames, 48 px
+const FEATHERS := preload("res://art/fx/feather_puff.png")     # 4 frames, 48 px
+const BOLTS := {TowerTypes.Stage.FORK_A: preload("res://art/fx/harpoon_bolt_whaler.png"),
+		TowerTypes.Stage.FORK_B: preload("res://art/fx/harpoon_bolt_chain.png")}
+const BOLT := preload("res://art/fx/harpoon_bolt.png")         # points right
+const IMPACT := preload("res://art/fx/harpoon_impact.png")     # 4 frames, 64 px
+const GLOB := preload("res://art/fx/sludge_glob.png")          # 4 frames, 32 px
+const SPLASH := preload("res://art/fx/sludge_splash.png")      # 6 frames, 128 x 64, flat
+const SPLAT := preload("res://art/fx/sludge_splat.png")        # lingers while the slow lasts
+const MUZZLE := {TowerTypes.Kind.CROW_ROOST: 52.0, TowerTypes.Kind.HARPOON_STUMP: 30.0,
+		TowerTypes.Kind.WITCH_CAULDRON: 40.0}   # px above the footing the shot leaves from
 
 
-func _show_shot(at: Vector2, t: float) -> void:
-	if pulse_layer == null or kind == TowerTypes.Kind.HARPOON_STUMP:
-		return   # the harpoon is too quick to see until its own art is in
+func _fx(tex: Texture2D, frames: int, at: Vector2) -> Sprite2D:
 	var fx := Sprite2D.new()
-	fx.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	var from := position + Vector2(0, FOOT_TO_CENTRE - stats.height * 0.8)
-	var to := isle.grid_to_local(at) + Vector2(0, -14)
-	fx.position = from
-	if kind == TowerTypes.Kind.CROW_ROOST:
-		fx.texture = CROW
-		fx.hframes = 3
-		fx.scale = Vector2.ONE * 0.22
-		fx.flip_h = to.x < from.x
-	else:
-		fx.texture = GLOB
-		fx.scale = Vector2.ONE * 0.5
-		fx.modulate = Color(0.55, 0.75, 0.35)
+	fx.texture = tex
+	fx.hframes = frames
+	fx.position = at
+	fx.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	pulse_layer.add_child(fx)
+	return fx
+
+
+func _show_shot(at: Vector2, t: float, windup: float) -> void:
+	if pulse_layer == null:
+		return
+	var from := position + Vector2(0, -MUZZLE[kind] * TowerTypes.STAGE_SCALE[stage] / 0.47)
+	var to := isle.grid_to_local(at) + Vector2(0, -14)
+	var fx: Sprite2D
+	match kind:
+		TowerTypes.Kind.CROW_ROOST:
+			fx = _fx(CROW, 4, from)
+			fx.flip_h = to.x < from.x
+		TowerTypes.Kind.HARPOON_STUMP:
+			fx = _fx(BOLTS.get(stage, BOLT), 1, from)
+			fx.rotation = (to - from).angle()
+		_:
+			fx = _fx(GLOB, 4, from)
+	fx.visible = false
 	var tw := fx.create_tween()
+	tw.tween_interval(windup)
+	tw.tween_callback(fx.show)
 	tw.tween_property(fx, "position:x", to.x, t)
 	if kind == TowerTypes.Kind.WITCH_CAULDRON:   # a lob: up, then down
 		tw.parallel().tween_property(fx, "position:y", minf(from.y, to.y) - 50.0, t * 0.5) \
@@ -210,26 +261,35 @@ func _show_shot(at: Vector2, t: float) -> void:
 				.set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
 	else:
 		tw.parallel().tween_property(fx, "position:y", to.y, t)
-		tw.parallel().tween_property(fx, "frame", 2, t).from(0)
+	if fx.hframes > 1:
+		tw.parallel().tween_property(fx, "frame", fx.hframes - 1, t).from(0)
 	tw.tween_callback(fx.queue_free)
 
 
 func _show_hit(at: Vector2) -> void:
 	if pulse_layer == null:
 		return
-	var fx := Sprite2D.new()
-	fx.texture = SPLASH[0]
-	fx.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	fx.position = isle.grid_to_local(at) + Vector2(0, -6)
-	var big: float = 1.0 + float(stats.get("splash", 0.0))
-	fx.scale = Vector2.ONE * (0.6 if kind == TowerTypes.Kind.CROW_ROOST else big)
-	if kind == TowerTypes.Kind.WITCH_CAULDRON:
-		fx.modulate = Color(0.5, 0.7, 0.3)
-	pulse_layer.add_child(fx)
+	var p := isle.grid_to_local(at)
+	var fx: Sprite2D
+	var frames := 4
+	match kind:
+		TowerTypes.Kind.CROW_ROOST:
+			fx = _fx(FEATHERS, 4, p + Vector2(0, -16))
+		TowerTypes.Kind.HARPOON_STUMP:
+			fx = _fx(IMPACT, 4, p + Vector2(0, -16))
+		_:
+			frames = 6
+			var k: float = stats.splash / 1.2
+			fx = _fx(SPLASH, 6, p)
+			fx.scale = Vector2(k, k)
+			var splat := _fx(SPLAT, 1, p)   # the sludge left on the ground while it slows
+			splat.scale = Vector2(k, k)
+			splat.z_index = -1
+			var st := splat.create_tween()
+			st.tween_property(splat, "modulate:a", 0.0, stats.slow_time).set_ease(Tween.EASE_IN)
+			st.tween_callback(splat.queue_free)
 	var tw := fx.create_tween()
-	for i in range(1, SPLASH.size()):
-		tw.tween_callback(func() -> void: fx.texture = SPLASH[i]).set_delay(0.08)
-	tw.tween_property(fx, "modulate:a", 0.0, 0.15)
+	tw.tween_property(fx, "frame", frames - 1, frames / 14.0).from(0)
 	tw.tween_callback(fx.queue_free)
 
 

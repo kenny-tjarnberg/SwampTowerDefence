@@ -640,7 +640,7 @@ func _test_towers() -> void:
 	var all: Array[Enemy] = [near, near2, far]
 	t.tick(0.01, all)
 	_check(near.hp == near.max_hp, "a crow is still in the air when it sets off")
-	t.tick(0.3, all)
+	t.tick(0.5, all)
 	_check(near.hp < near.max_hp and near2.hp == near2.max_hp and far.hp == far.max_hp,
 			"the crow pecks the nearest drowned only")
 	_check(pulses.get_child_count() > 0, "the crow and its hit show above the fog")
@@ -671,7 +671,7 @@ func _test_towers() -> void:
 	near.hp = near.max_hp
 	t.cooldown = 0.0
 	t.tick(0.01, all)
-	t.tick(0.3, all)
+	t.tick(0.5, all)
 	_check(near.slow_time > 0.0 and near.current_speed() < near.stats.speed * Mods.drowned_slow,
 			"Raven pecks slow the drowned")
 	# the harpoon: the toughest drowned in reach, a heavy hit
@@ -681,7 +681,7 @@ func _test_towers() -> void:
 	var crab_hp := near2.hp
 	near.hp = near.max_hp
 	hs.tick(0.01, all)
-	hs.tick(0.2, all)
+	hs.tick(0.5, all)
 	_check(near.max_hp - near.hp >= 99.99 and near2.hp == crab_hp,
 			"the harpoon hits the toughest drowned in reach, hard")
 	fog.set_fog(Vector2i(19, 13), 2.0)
@@ -699,7 +699,7 @@ func _test_towers() -> void:
 	var g2 := d.spawn(EnemyTypes.Kind.BLOATED_SAILOR, wc_cell + Vector2i(2, 0))
 	var group: Array[Enemy] = [g1, g2]
 	wc.tick(0.01, group)
-	wc.tick(0.6, group)
+	wc.tick(0.8, group)
 	_check(g1.hp < g1.max_hp and g2.hp < g2.max_hp and g1.slow_time > 0.0 and g2.slow_time > 0.0,
 			"the sludge hurts and slows every drowned in the splash")
 	# the pay: Glow Dust for every drowned put down, and more at dawn

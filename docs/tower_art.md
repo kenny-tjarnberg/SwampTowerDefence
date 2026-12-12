@@ -1,5 +1,7 @@
 # Tower art the game needs
 
+**Delivered** by the art thread (art/enemies 57051dd) and wired in; the list below is what was asked for. Final layout notes are in art/CREDITS.md "Animated towers".
+
 Three towers (owner's picks from the concept sheet): the Crow Roost, the Harpoon Stump and
 the Witch Cauldron. Until these land, map props stand in (TowerTypes.STAND_IN); each file
 below drops straight in at its path. Style and light as the drowned; transparent PNG sheets,

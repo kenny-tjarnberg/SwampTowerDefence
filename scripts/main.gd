@@ -336,12 +336,13 @@ func _open_tower_menu() -> void:
 ## What 1 and the build bar build; the ghost shows its art.
 func _set_build_kind(kind: int) -> void:
 	build_kind = kind as TowerTypes.Kind
-	ghost.hframes = 1
-	ghost.frame = 0
 	ghost.texture = TowerTypes.art(kind, TowerTypes.Stage.T1)
-	var k: float = TowerTypes.stats(kind, TowerTypes.Stage.T1).height / ghost.texture.get_height()
+	ghost.hframes = TowerTypes.SHEET[kind].x
+	ghost.vframes = TowerTypes.SHEET[kind].y
+	ghost.frame = 0
+	var k: float = TowerTypes.STAGE_SCALE[TowerTypes.Stage.T1]
 	ghost.scale = Vector2(k, k)
-	ghost.offset = Vector2(-ghost.texture.get_width() / 2.0, -ghost.texture.get_height() + Tower.FOOT_TO_CENTRE / k)
+	ghost.offset = -TowerTypes.FOOTING
 
 
 func _toggle_build(kind: int) -> void:

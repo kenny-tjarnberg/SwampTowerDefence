@@ -21,57 +21,49 @@ const FOG_RANGE := [1.0, 0.8, 0.5, 0.5]
 const UPGRADE_COST := {Stage.T2: 4, Stage.T3: 6, Stage.FORK_A: 9, Stage.FORK_B: 9}
 
 ## Per kind and stage. range (tiles), damage (per hit), every (seconds between shots),
-## height (px on screen), art; and the extras each kind's shots use:
+## art (the sheet under art/towers/); and the extras each kind's shots use:
 ##   targets: crows sent at once      slow/slow_time: how much and how long a hit slows
 ##   pierce:  the harpoon hits all in its line      pin: seconds a hit holds them still
 ##   splash:  sludge radius (tiles)    poison/poison_time: damage a second, and for how long
-## Art: stand-ins from the map's props until the art thread's sprites land; the file
-## names under art/towers/ that replace them are listed in docs/tower_art.md.
+## Art: the art thread's animated sheets (art/CREDITS.md "Animated towers").
 const STATS := {
 	Kind.CROW_ROOST: {   # 20 damage a second at one target (8 every 0.4 s)
-		Stage.T1: {"range": 3.0, "damage": 8.0, "every": 0.4, "height": 62.0, "art": "crow_roost_1"},
-		Stage.T2: {"range": 3.0, "damage": 10.0, "every": 0.4, "height": 66.0, "art": "crow_roost_2"},
-		Stage.T3: {"range": 3.6, "damage": 10.0, "every": 0.4, "height": 70.0, "art": "crow_roost_3"},
+		Stage.T1: {"range": 3.0, "damage": 8.0, "every": 0.4, "art": "crow_roost_base"},
+		Stage.T2: {"range": 3.0, "damage": 10.0, "every": 0.4, "art": "crow_roost_base"},
+		Stage.T3: {"range": 3.6, "damage": 10.0, "every": 0.4, "art": "crow_roost_base"},
 		# Murder: two crows at once, at two drowned
-		Stage.FORK_A: {"range": 3.6, "damage": 11.0, "every": 0.4, "targets": 2, "height": 74.0,
+		Stage.FORK_A: {"range": 3.6, "damage": 11.0, "every": 0.4, "targets": 2,
 				"art": "crow_roost_murder"},
 		# Raven: harder pecks, and a pecked drowned walks 20% slower for 1.5 s
 		Stage.FORK_B: {"range": 3.6, "damage": 15.0, "every": 0.4, "slow": 0.2, "slow_time": 1.5,
-				"height": 74.0, "art": "crow_roost_raven"},
+				"art": "crow_roost_raven"},
 	},
 	Kind.HARPOON_STUMP: {   # one heavy shot at the toughest drowned in reach
-		Stage.T1: {"range": 4.5, "damage": 100.0, "every": 2.5, "height": 40.0, "art": "harpoon_stump_1"},
-		Stage.T2: {"range": 4.5, "damage": 130.0, "every": 2.5, "height": 44.0, "art": "harpoon_stump_2"},
-		Stage.T3: {"range": 5.2, "damage": 130.0, "every": 2.5, "height": 48.0, "art": "harpoon_stump_3"},
+		Stage.T1: {"range": 4.5, "damage": 100.0, "every": 2.5, "art": "harpoon_stump_base"},
+		Stage.T2: {"range": 4.5, "damage": 130.0, "every": 2.5, "art": "harpoon_stump_base"},
+		Stage.T3: {"range": 5.2, "damage": 130.0, "every": 2.5, "art": "harpoon_stump_base"},
 		# Whaler: the harpoon goes through every drowned in its line
-		Stage.FORK_A: {"range": 5.8, "damage": 160.0, "every": 2.5, "pierce": true, "height": 52.0,
+		Stage.FORK_A: {"range": 5.8, "damage": 160.0, "every": 2.5, "pierce": true,
 				"art": "harpoon_stump_whaler"},
 		# Chain: the harpoon holds its target still for 1.5 s
-		Stage.FORK_B: {"range": 5.2, "damage": 170.0, "every": 2.5, "pin": 1.5, "height": 52.0,
+		Stage.FORK_B: {"range": 5.2, "damage": 170.0, "every": 2.5, "pin": 1.5,
 				"art": "harpoon_stump_chain"},
 	},
 	Kind.WITCH_CAULDRON: {   # a glob of sludge onto the thickest group: hurts and slows them all
 		Stage.T1: {"range": 3.5, "damage": 32.0, "every": 2.0, "splash": 1.2, "slow": 0.3, "slow_time": 3.0,
-				"height": 46.0, "art": "witch_cauldron_1"},
+				"art": "witch_cauldron_base"},
 		Stage.T2: {"range": 3.5, "damage": 40.0, "every": 2.0, "splash": 1.2, "slow": 0.3, "slow_time": 3.0,
-				"height": 50.0, "art": "witch_cauldron_2"},
+				"art": "witch_cauldron_base"},
 		Stage.T3: {"range": 4.0, "damage": 40.0, "every": 2.0, "splash": 1.2, "slow": 0.3, "slow_time": 3.0,
-				"height": 54.0, "art": "witch_cauldron_3"},
+				"art": "witch_cauldron_base"},
 		# Brimming: a bigger splash
 		Stage.FORK_A: {"range": 4.0, "damage": 48.0, "every": 2.0, "splash": 1.8, "slow": 0.35,
-				"slow_time": 3.0, "height": 58.0, "art": "witch_cauldron_brimming"},
+				"slow_time": 3.0, "art": "witch_cauldron_brimming"},
 		# Hex Brew: the sludge poisons, 12 damage a second for 4 s
 		Stage.FORK_B: {"range": 4.0, "damage": 44.0, "every": 2.0, "splash": 1.2, "slow": 0.3,
-				"slow_time": 3.0, "poison": 12.0, "poison_time": 4.0, "height": 58.0,
+				"slow_time": 3.0, "poison": 12.0, "poison_time": 4.0,
 				"art": "witch_cauldron_hex"},
 	},
-}
-
-## Until the art lands, each kind stands in with a picture from the map (all credited).
-const STAND_IN := {
-	Kind.CROW_ROOST: "res://art/props/dead_snag.png",
-	Kind.HARPOON_STUMP: "res://art/props/rotten_stump.png",
-	Kind.WITCH_CAULDRON: "res://art/towers/lantern_post_burner.png",
 }
 
 const STAGE_NAMES := {
@@ -88,12 +80,22 @@ static func stats(kind: int, stage: int) -> Dictionary:
 	return STATS[kind][stage]
 
 
-## The picture for a stage: the drawn art if it is in, else the stand-in.
+## The sheet for a stage. Frames are 192 px with the footing centre at (96, 184).
 static func art(kind: int, stage: int) -> Texture2D:
-	var path := "res://art/towers/%s.png" % STATS[kind][stage].art
-	if ResourceLoader.exists(path):
-		return load(path)
-	return load(STAND_IN[kind])
+	return load("res://art/towers/%s.png" % STATS[kind][stage].art)
+
+
+const FRAME := 192
+const FOOTING := Vector2(96, 184)
+## Columns and rows: crows and cauldron have an idle row and an attack row of 6; the
+## harpoon has 8 columns, idle rows 0-3 and attack rows 4-7 (facing SE, SW, NW, NE).
+const SHEET := {Kind.CROW_ROOST: Vector2i(6, 2), Kind.HARPOON_STUMP: Vector2i(8, 8),
+		Kind.WITCH_CAULDRON: Vector2i(6, 2)}
+const IDLE_FRAMES := {Kind.CROW_ROOST: 6, Kind.HARPOON_STUMP: 4, Kind.WITCH_CAULDRON: 6}
+const ATTACK_FRAMES := {Kind.CROW_ROOST: 6, Kind.HARPOON_STUMP: 8, Kind.WITCH_CAULDRON: 6}
+const SHOT_FRAME := 3      ## the attack frame the shot leaves on
+## On-screen scale per stage (the art thread: about 0.47); a little bigger each tier.
+const STAGE_SCALE := {Stage.T1: 0.44, Stage.T2: 0.46, Stage.T3: 0.48, Stage.FORK_A: 0.5, Stage.FORK_B: 0.5}
 
 
 static func stage_name(kind: int, stage: int) -> String:
