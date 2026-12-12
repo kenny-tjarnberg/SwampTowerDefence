@@ -9,6 +9,15 @@ extends Node2D
 
 signal picked_up(p: Pickup)
 
+## A drowned shoved him (owner chose knockback over health or game over): he is thrown
+## back, drops a little of what he carries (main.gd spills it as pickups) and his
+## lantern gutters for a few seconds, so the fog closes in round him.
+const HIT_REACH := 0.55        ## tiles: a drowned this close shoves him
+const KNOCK_SPEED := 5.0       ## tiles per second at the start of the shove
+const KNOCK_TIME := 0.35
+const GUTTER_TIME := 4.0       ## seconds his lantern burns low afterwards
+const HIT_COOLDOWN := 1.5      ## no second shove straight after the first
+
 const BODY := preload("res://art/charlie/base.png")
 const STAFF := preload("res://art/charlie/staff_lantern.png")
 const FRAME := 256.0
@@ -48,6 +57,10 @@ var _anim := 0.0
 var _body: Sprite2D
 var _staff: Sprite2D
 var _glow: LanternGlow
+var _knock := Vector2.ZERO   ## grid tiles per second, while being thrown back
+var _knock_left := 0.0
+var gutter_left := 0.0
+var _hit_cool := 0.0
 ## Where the lantern hangs from his feet (SwampGame charlie_gear_data STAFF_LIGHTS),
 ## for the unflipped sheet: the front rows face right, the back rows face left.
 const LAMP_FRONT := Vector2(16, -29)
@@ -91,6 +104,13 @@ func can_stand(g: Vector2) -> bool:
 
 ## Walks toward a direction given on screen (WASD): up, down, left, right as you see them.
 func walk(screen_dir: Vector2, delta: float) -> void:
+	_tick_hit(delta)
+	if _knock_left > 0.0:
+		screen_dir = Vector2.ZERO  # no steering while thrown back
+		_knock_left -= delta
+		var k := _knock * delta * (_knock_left / KNOCK_TIME + 0.3)
+		if can_stand(gpos + k):
+			gpos += k
 	walking = screen_dir != Vector2.ZERO
 	if walking:
 		var g := Iso.to_grid(screen_dir.normalized() * SCREEN_SPEED * delta)
@@ -146,3 +166,37 @@ func barricade_to_mend(towers: Array[Node2D]) -> Barricade:
 				best_d = d
 				best = t
 	return best
+
+
+## A drowned at `from` (grid) shoves him. Returns false while he is still reeling
+## from the last shove.
+func knock(from: Vector2) -> bool:
+	if _hit_cool > 0.0:
+		return false
+	var away := gpos - from
+	if away.length() < 0.01:
+		away = Vector2(1, 1)
+	_knock = away.normalized() * KNOCK_SPEED
+	_knock_left = KNOCK_TIME
+	gutter_left = GUTTER_TIME
+	_hit_cool = HIT_COOLDOWN
+	return true
+
+
+func _tick_hit(delta: float) -> void:
+	_hit_cool = maxf(_hit_cool - delta, 0.0)
+	var was := gutter_left > 0.0
+	gutter_left = maxf(gutter_left - delta, 0.0)
+	var low := gutter_left > 0.0
+	# the lantern gutters: hardly any light, coming back over the last second
+	var k := 1.0 if not low else clampf(1.0 - gutter_left, 0.0, 1.0) * 0.85 + 0.15
+	if light_index >= 0 and light_index < fog.lights.size():
+		fog.lights[light_index]["rate"] = LANTERN_RATE * k
+		fog.lights[light_index]["radius"] = LANTERN_RADIUS * (0.4 + 0.6 * k)
+	if _glow:
+		_glow.scale = Vector2.ONE * (0.4 + 0.6 * k)
+		_glow.base_energy = 0.7 * k
+	# a short red flash on the shove itself
+	modulate = Color(1.0, 0.55, 0.5) if _knock_left > 0.0 else Color.WHITE
+	if was and not low:
+		modulate = Color.WHITE

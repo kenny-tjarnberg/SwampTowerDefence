@@ -440,6 +440,7 @@ func _process(delta: float) -> void:
 	_handle_brush(delta)
 	_pan_keys(delta)
 	_charlie_keys(delta)
+	_charlie_hits()
 	var running := not paused and director.state != NightDirector.State.LOST
 	if running:
 		_accum += delta * speed
@@ -986,3 +987,30 @@ func min_zoom() -> float:
 	var vs := get_viewport_rect().size
 	var room := Vector2(vs.x, vs.y - BAR_H - BottomBar.H)
 	return maxf(ZOOM_MIN, minf(room.x / _land_px.size.x, room.y / _land_px.size.y))
+
+
+## A drowned that walks into Charlie shoves him back; what he spills lands where he
+## stood, for him to come back for (owner: knockback, not health or game over).
+const SPILL := 2   ## supplies he drops on a shove, at most
+
+func _charlie_hits() -> void:
+	if charlie == null or director.state != NightDirector.State.NIGHT:
+		return
+	for e in director.enemies():
+		if e.done or e.gpos.distance_to(charlie.gpos) > Charlie.HIT_REACH:
+			continue
+		var at: Vector2 = charlie.gpos
+		if not charlie.knock(e.gpos):
+			return
+		var spilled: Array[String] = []
+		for i in SPILL:
+			var kinds: Array = stock.have.keys().filter(func(k: String) -> bool: return stock.have[k] > 0)
+			if kinds.is_empty():
+				break
+			var k: String = kinds[director.rng.randi() % kinds.size()]
+			stock.have[k] -= 1
+			supplies.add(k, 1, supplies.nearest_land(at + Vector2(director.rng.randf_range(-0.3, 0.3), director.rng.randf_range(-0.3, 0.3))))
+			spilled.append(k.replace("_", " "))
+		_say("A drowned shoved Charlie!" + ("  He dropped %s." % ", ".join(spilled) if spilled else "")
+				+ "  His lantern gutters.")
+		return

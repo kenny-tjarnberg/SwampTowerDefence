@@ -630,6 +630,18 @@ func _test_charlie() -> void:
 		fog.step(0.1)
 	_check(fog.get_fog(Vector2i(14, 12)) < 1.0, "his lantern burns the fog off around him")
 	fog.fill(0.0)
+	# a shove: thrown back away from the drowned, his lantern gutters, then comes back
+	ch.gpos = Vector2(14.5, 12.5)
+	ch.walk(Vector2.ZERO, 0.01)
+	_check(ch.knock(Vector2(14.0, 12.5)), "a drowned can shove Charlie")
+	_check(not ch.knock(Vector2(14.0, 12.5)), "but not twice in a row")
+	for i in 10:
+		ch.walk(Vector2.ZERO, 0.05)
+	_check(ch.gpos.x > 15.0, "the shove throws him away from the drowned")
+	_check(fog.lights[ch.light_index].rate < Charlie.LANTERN_RATE * 0.5, "his lantern gutters after a shove")
+	for i in 100:
+		ch.walk(Vector2.ZERO, 0.05)
+	_check(is_equal_approx(fog.lights[ch.light_index].rate, Charlie.LANTERN_RATE), "and burns bright again a few seconds later")
 	# supplies: wreckage washes up on shore tiles, he picks it up by walking over it
 	var stock := Stock.new()
 	var sup := Supplies.new(isle, layer)

@@ -44,7 +44,7 @@ static func panel_text() -> String:
 				TOWERS[k].replace("\n", " ")])
 	lines.append("")
 	lines.append("[b]Charlie[/b]  (W A S D)")
-	lines.append("Charlie walks the isles with his lantern, which burns the fog around him. At dawn wreckage washes up on the shores, and put-down drowned drop Scrap and Glow Dust: walk over it to pick it up. E next to a broken barricade mends it.")
+	lines.append("Charlie walks the isles with his lantern, which burns the fog around him. If a drowned walks into him he is shoved back, drops a couple of supplies where he stood, and his lantern gutters for a few seconds. At dawn wreckage washes up on the shores, and put-down drowned drop Scrap and Glow Dust: walk over it to pick it up. E next to a broken barricade mends it.")
 	lines.append("")
 	lines.append("[b]Camera[/b]  Wheel to zoom, hold the right mouse button to pan, Home to go back.")
 	return "\n".join(lines)
