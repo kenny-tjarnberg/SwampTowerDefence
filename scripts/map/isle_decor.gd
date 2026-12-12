@@ -6,27 +6,29 @@ class_name IsleDecor
 
 ## 2x art from the main game, shown at the same size as the cabin.
 const SCALE := 0.35
+## Gnarled living trees (owner: "use a few of the gnarled trees instead") at their own sizes.
+const SCALES := {"cypress": 0.26, "cypress_2": 0.33, "swamp_tree": 0.55, "swamp_tree_2": 0.55}
 
 ## [art, grid point where it stands, flip]. Trees stand on reeds or mud at the isles'
 ## edges; the flooded things stand in deep water, at the water's level.
 const STANDING := [
 	["dead_tree", Vector2(6.4, 3.5), false],          # the little north-west islet
-	["dead_tree_leaning", Vector2(10.5, 15.4), false],  # main isle, south-west shore
-	["dead_snag", Vector2(20.6, 7.6), true],           # main isle, north-east shore
+	["cypress", Vector2(10.5, 15.4), false],  # main isle, south-west shore
+	["swamp_tree_2", Vector2(20.6, 7.6), true],           # main isle, north-east shore
 	["rotten_stump", Vector2(11.6, 6.6), false],
 	["fallen_log", Vector2(31.3, 10.6), true],          # the east islet's far edge
 	["dead_tree", Vector2(31.4, 13.6), true],
 	["cypress_knees", Vector2(26.6, 5.6), false],
-	["dead_snag", Vector2(6.6, 21.6), false],           # the south-west islet
+	["cypress_2", Vector2(6.6, 21.6), false],           # the south-west islet
 	["rotten_stump", Vector2(14.6, 20.6), true],
-	["dead_tree_leaning", Vector2(9.5, 8.6), true],
+	["swamp_tree", Vector2(9.5, 8.6), true],
 	["dead_tree", Vector2(9.6, 14.6), false],
 	["dead_snag", Vector2(21.6, 11.5), false],
-	["dead_tree_leaning", Vector2(19.6, 6.6), false],
+	["cypress_2", Vector2(19.6, 6.6), false],
 	["rotten_stump", Vector2(25.6, 8.6), false],
-	["dead_tree_leaning", Vector2(25.6, 14.5), true],
+	["swamp_tree_2", Vector2(25.6, 14.5), true],
 	["dead_tree", Vector2(9.6, 21.6), true],
-	["dead_snag", Vector2(26.6, 1.6), false],
+	["swamp_tree", Vector2(26.6, 1.6), false],
 	# in the water
 	["village_roof", Vector2(21.0, 20.0), false],        # a drowned cottage, roof and all
 	["village_chimney", Vector2(24.0, 21.6), false],
@@ -37,7 +39,7 @@ const STANDING := [
 	["cypress_knees", Vector2(8.6, 4.6), false],
 	["cypress_knees", Vector2(24.6, 16.6), true],
 	["cypress_knees", Vector2(5.6, 16.6), false],
-	["dead_tree_leaning", Vector2(12.6, 1.6), true],
+	["cypress", Vector2(12.6, 1.6), true],
 	["dead_snag", Vector2(2.6, 6.6), false],
 	["dead_tree", Vector2(30.6, 16.8), false],
 	["dead_snag", Vector2(15.6, 18.6), true],
@@ -83,7 +85,8 @@ static func _sprite(art: String, flip: bool) -> Sprite2D:
 	spr.flip_h = flip
 	var size := Vector2(spr.texture.get_size())
 	spr.offset = Vector2(-size.x / 2.0, -size.y)  # bottom middle stands on the point
-	spr.scale = Vector2(SCALE, SCALE)
+	var k: float = SCALES.get(art, SCALE)
+	spr.scale = Vector2(k, k)
 	spr.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	spr.modulate = IsleMap.NIGHT  # daylight art, dimmed like the isle
 	return spr
