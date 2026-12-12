@@ -17,3 +17,7 @@ One line per call. Budget and rules: TRACKER.md.
 | 2026-12-12 | fog_bellows_shut | gemini-3.1-flash-image | 0.067 | ok, art/source/fog_bellows_shut.png |
 | 2026-12-12 | fog_bellows_half | gemini-3.1-flash-image | 0.067 | ok, art/source/fog_bellows_half.png |
 | 2026-12-12 | spike_barricade_damaged | gemini-3.1-flash-image | 0.067 | ok, art/source/spike_barricade_damaged.png |
+| 2026-12-12 | bone_crab_l_lift | gemini-3.1-flash-image | 0.067 | ok, art/source/bone_crab_l_lift.png |
+| 2026-12-12 | bone_crab_r_lift | gemini-3.1-flash-image | 0.067 | ok, art/source/bone_crab_r_lift.png |
+| 2026-12-12 | bone_crab_l_spread | gemini-3.1-flash-image | 0.067 | ok, art/source/bone_crab_l_spread.png |
+| 2026-12-12 | bone_crab_r_spread | gemini-3.1-flash-image | 0.067 | ok, art/source/bone_crab_r_spread.png |

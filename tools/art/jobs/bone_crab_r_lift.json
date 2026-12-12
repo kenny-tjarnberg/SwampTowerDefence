@@ -1,0 +1,9 @@
+{
+  "name": "bone_crab_r_lift",
+  "aspect": "16:9",
+  "refs": [
+    "art/source/bone_crab.png"
+  ],
+  "ref_max": 1376,
+  "prompt": "Redraw the SECOND reference image exactly: the same two Bone Crabs (a crab wearing a cracked old skull as its shell), at the same positions, the same size, angle, pixel grid, colours, skull and claws, on the same flat magenta background. This is one frame of a walking animation. ONLY these changes, on BOTH crabs: the four walking legs on the RIGHT-hand side of the picture are lifted mid-step: their knees bent up higher and their sharp tips raised clearly off the ground, tucked in a little towards the body. The legs on the left-hand side stay planted as they are. The claws are raised a little. Nothing else changes."
+}
