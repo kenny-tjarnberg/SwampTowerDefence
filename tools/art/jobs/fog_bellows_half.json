@@ -1,0 +1,9 @@
+{
+  "name": "fog_bellows_half",
+  "aspect": "1:1",
+  "refs": [
+    "art/source/fog_bellows.png"
+  ],
+  "ref_max": 1280,
+  "prompt": "Redraw the SECOND reference image exactly: the same object, the same position, size, angle, pixel grid, colours and flat magenta background. ONLY these changes: the pump handle is pushed halfway down and the leather bellows is squeezed half shut (its top flap lower, the leather folds bunched up), and a small round puff of pale grey-green fog is coming out of the brass nozzle tip, made of chunky hard-edged pixel clusters with a dark outline. Nothing else changes."
+}
