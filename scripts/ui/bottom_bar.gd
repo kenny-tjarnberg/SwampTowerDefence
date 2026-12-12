@@ -14,6 +14,7 @@ signal fog_guide_toggled(on: bool)
 signal pause_toggled(on: bool)
 signal speed_toggled(fast: bool)
 signal guide_toggled(on: bool)
+signal brush_pressed(mode: int)
 
 const H := 74.0
 const ICON := 40.0
@@ -26,6 +27,8 @@ var fog_btn: Button
 var pause_btn: Button
 var speed_btn: Button
 var guide_btn: Button
+var fog_add_btn: Button
+var fog_clear_btn: Button
 var picked_label: Label
 
 
@@ -37,10 +40,9 @@ func _init() -> void:
 	style.set_content_margin_all(6)
 	add_theme_stylebox_override("panel", style)
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 8)
+	row.add_theme_constant_override("separation", 6)
 	add_child(row)
 
-	_heading(row, "BUILD")
 	build_buttons[TowerTypes.Kind.LANTERN_POST] = _build_button(row, TowerTypes.Kind.LANTERN_POST,
 			_icon(preload("res://art/towers/lantern_post_1.png"), 1, 0), "1")
 	build_buttons[TowerTypes.Kind.FOG_BELLOWS] = _build_button(row, TowerTypes.Kind.FOG_BELLOWS,
@@ -50,7 +52,7 @@ func _init() -> void:
 
 	row.add_child(_gap())
 	var mid := VBoxContainer.new()
-	mid.custom_minimum_size = Vector2(220, 0)
+	mid.custom_minimum_size = Vector2(150, 0)
 	mid.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_child(mid)
 	picked_label = _label("", 12, Color("a9b09a"))
@@ -65,29 +67,39 @@ func _init() -> void:
 	fork_btn.pressed.connect(func() -> void: upgrade_pressed.emit(true))
 	ups.add_child(fork_btn)
 
+	row.add_child(_gap())
+	fog_add_btn = _fog_button(row, "Add fog\n[F]", 1,
+			"Hold the left button to paint fog on the map, to try out how it drifts and\nwhat it does. [ and ] change the brush size.")
+	fog_clear_btn = _fog_button(row, "Clear fog\n[X]", -1,
+			"Hold the left button to wipe the fog away. [ and ] change the brush size.")
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(spacer)
-	guide_btn = _button("Guide\n[H]", 14)
+	var small := GridContainer.new()  # the four small switches, two by two
+	small.columns = 2
+	small.add_theme_constant_override("h_separation", 4)
+	small.add_theme_constant_override("v_separation", 4)
+	row.add_child(small)
+	guide_btn = _button("Guide  [H]", 11)
 	guide_btn.toggle_mode = true
 	guide_btn.tooltip_text = "How the fog, the towers and Charlie work"
 	guide_btn.toggled.connect(func(on: bool) -> void: guide_toggled.emit(on))
-	row.add_child(guide_btn)
-	fog_btn = _button("Fog guide\n[G]", 14)
+	small.add_child(guide_btn)
+	fog_btn = _button("Fog guide  [G]", 11)
 	fog_btn.toggle_mode = true
 	fog_btn.tooltip_text = "Shows how thick the fog is under the mouse and what it does"
 	fog_btn.toggled.connect(func(on: bool) -> void: fog_guide_toggled.emit(on))
-	row.add_child(fog_btn)
-	pause_btn = _button("Pause\n[Space]", 14)
+	small.add_child(fog_btn)
+	pause_btn = _button("Pause  [Space]", 11)
 	pause_btn.toggle_mode = true
 	pause_btn.toggled.connect(func(on: bool) -> void: pause_toggled.emit(on))
-	row.add_child(pause_btn)
-	speed_btn = _button("Speed x4\n[T]", 14)
+	small.add_child(pause_btn)
+	speed_btn = _button("Speed x4  [T]", 11)
 	speed_btn.toggle_mode = true
 	speed_btn.toggled.connect(func(on: bool) -> void: speed_toggled.emit(on))
-	row.add_child(speed_btn)
-	start_btn = _button("Start night\n[Enter]", 17)
-	start_btn.custom_minimum_size = Vector2(150, 0)
+	small.add_child(speed_btn)
+	start_btn = _button("Start night\n[Enter]", 15)
+	start_btn.custom_minimum_size = Vector2(120, 0)
 	start_btn.add_theme_color_override("font_color", Color("f0d49a"))
 	start_btn.pressed.connect(func() -> void: start_pressed.emit())
 	row.add_child(start_btn)
@@ -127,21 +139,21 @@ func _button(text: String, size: int) -> Button:
 		s.border_color = Color(0.42, 0.36, 0.24) if state != "disabled" else Color(0.2, 0.2, 0.18)
 		s.set_border_width_all(1)
 		s.set_corner_radius_all(4)
-		s.set_content_margin_all(6)
+		s.set_content_margin_all(6 if size > 11 else 3)
 		b.add_theme_stylebox_override(state, s)
 	return b
 
 
 ## One frame of a tower's art, shrunk to ICON px tall, as a button icon (the art itself,
 ## only cut and scaled).
-func _icon(tex: Texture2D, frames: int, frame: int) -> Texture2D:
+func _icon(tex: Texture2D, frames: int, frame: int, tall := ICON) -> Texture2D:
 	var img := tex.get_image()
 	if img.is_compressed():
 		img.decompress()
 	var w := img.get_width() / frames
 	var cut := img.get_region(Rect2i(w * frame, 0, w, img.get_height()))
-	var k := ICON / cut.get_height()
-	cut.resize(maxi(1, int(cut.get_width() * k)), int(ICON), Image.INTERPOLATE_LANCZOS)
+	var k := tall / cut.get_height()
+	cut.resize(maxi(1, int(cut.get_width() * k)), int(tall), Image.INTERPOLATE_LANCZOS)
 	return ImageTexture.create_from_image(cut)
 
 
@@ -185,3 +197,22 @@ func show_state(building: bool, kind: int, picked: Tower, why_up: String, why_fo
 	start_btn.text = "Try again\n[Enter]" if lost else ("Night running" if running_night else "Start night\n[Enter]")
 	pause_btn.set_pressed_no_signal(paused)
 	speed_btn.set_pressed_no_signal(fast)
+
+
+## A fog brush button, with a puff of the fog's own art as its icon.
+func _fog_button(row: HBoxContainer, text: String, mode: int, tip: String) -> Button:
+	var b := _button(text, 13)
+	b.icon = _icon(preload("res://art/fog/fog_puff_2.png"), 1, 0, 24.0)
+	b.toggle_mode = true
+	b.tooltip_text = tip
+	b.custom_minimum_size = Vector2(0, H - 14)
+	if mode < 0:
+		b.modulate = Color(0.75, 0.8, 0.85)
+	b.pressed.connect(func() -> void: brush_pressed.emit(mode))
+	row.add_child(b)
+	return b
+
+
+func show_brush(mode: int) -> void:
+	fog_add_btn.set_pressed_no_signal(mode > 0)
+	fog_clear_btn.set_pressed_no_signal(mode < 0)

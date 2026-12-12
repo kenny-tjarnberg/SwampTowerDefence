@@ -5,7 +5,7 @@ extends Node2D
 ##   Enter        start the night (at dusk) / try again (after losing)
 ##   B            build a Lantern Post: left click places it, right click or Esc stops
 ##   Left click   pick a tower       U / Shift+U   upgrade it (Shift+U: Burner at tier 3)
-##   Ctrl+Left / Ctrl+Right   paint / clear fog (debug)     Shift+click   debug zap
+##   F / X (or the bar)   fog brush: add / clear     Shift+click   debug zap
 ##   Wheel, + / - zoom in and out    Right or middle drag, arrows   pan    Home   reset view
 ##   [ ]          brush size         W / Shift+W   turn the wind
 ##   S            wind strength      L             Keeper's Light on/off
@@ -21,7 +21,7 @@ const KEEPER_LIGHT_RADIUS := 1.5
 const KEEPER_LIGHT_RATE := 1.2
 const ZAP_DAMAGE := 25.0
 const ZAP_RADIUS := 0.7           # tiles
-const ZOOM_MIN := 0.45
+const ZOOM_MIN := 0.45   ## a floor only: min_zoom() stops sooner, once every isle fits
 const ZOOM_MAX := 3.0
 const ZOOM_STEP := 1.15           # per wheel notch or key press
 const PAN_SPEED := 600.0          # screen px per second with the arrow keys
@@ -62,6 +62,7 @@ var bar: BottomBar
 var guide_panel: PanelContainer
 var fog_tip: Label
 var fog_guide_on := false
+var brush_mode := 0   ## the fog brush from the bottom bar: 1 add, -1 clear, 0 off
 var show_keys := false   ## F1: the full key list in the side text
 var life: SwampLife
 ## Where Charlie stands at the start: on the cabin isle, by the dock path.
@@ -465,16 +466,14 @@ func _process(delta: float) -> void:
 
 
 func _handle_brush(delta: float) -> void:
-	if not Input.is_key_pressed(KEY_CTRL) or lose_screen.visible:
+	if brush_mode == 0 or lose_screen.visible or not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
 		return
-	var paint := Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
-	var clear := Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)
-	if not (paint or clear):
-		return
+	if get_viewport().gui_get_hovered_control() != null:
+		return  # over the bar or a panel, not the map
 	var t := _mouse_tiles()
 	if t.x < 0 or t.y < 0 or t.x > IsleMap.WIDTH or t.y > IsleMap.HEIGHT:
 		return
-	fog.paint(t, brush_radius, BRUSH_RATE * delta * (1.0 if paint else -1.0))
+	fog.paint(t, brush_radius, BRUSH_RATE * delta * brush_mode)
 	overlay.refresh()
 
 
@@ -484,9 +483,9 @@ func _mouse_tiles() -> Vector2:
 
 func _unhandled_input(event: InputEvent) -> void:
 	# hold the right (or middle) button and drag to pan; a right click that barely moves
-	# cancels building / the pick instead. Ctrl+right is the fog-clearing brush.
+	# cancels building / the pick instead.
 	if event is InputEventMouseButton and (event.button_index == MOUSE_BUTTON_MIDDLE
-			or (event.button_index == MOUSE_BUTTON_RIGHT and not event.ctrl_pressed)):
+			or event.button_index == MOUSE_BUTTON_RIGHT):
 		if event.pressed:
 			_dragging = true
 			_drag_moved = 0.0
@@ -494,6 +493,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			_dragging = false
 			if event.button_index == MOUSE_BUTTON_RIGHT and _drag_moved < DRAG_CLICK_PX:
 				building = false
+				_brush_off()
 				selected = null
 		return
 	if event is InputEventMouseMotion and _dragging:
@@ -506,7 +506,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			zoom_at(1.0 / ZOOM_STEP, event.position)
 		elif event.button_index == MOUSE_BUTTON_LEFT and event.shift_pressed:
 			director.zap(_mouse_tiles(), ZAP_RADIUS, ZAP_DAMAGE)
-		elif event.button_index == MOUSE_BUTTON_LEFT and not event.ctrl_pressed:
+		elif event.button_index == MOUSE_BUTTON_LEFT and brush_mode == 0:
 			_click(_mouse_cell())
 	if not (event is InputEventKey and event.pressed and not event.echo):
 		return
@@ -527,11 +527,13 @@ func _unhandled_input(event: InputEvent) -> void:
 			elif event.keycode == KEY_3:
 				kind = TowerTypes.Kind.SPIKE_BARRICADE
 			building = not (building and kind == build_kind) if event.keycode != KEY_B else not building
+			_brush_off()
 			_set_build_kind(kind)
 			if building:
 				selected = null
 		KEY_ESCAPE:
 			building = false
+			_brush_off()
 			selected = null
 		KEY_U:
 			_upgrade(event.shift_pressed)
@@ -563,8 +565,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			fog.fill(0.0)
 			overlay.refresh()
 		KEY_F:
-			fog.fill(3.0)
-			overlay.refresh()
+			_set_brush(1)
+		KEY_X:
+			_set_brush(-1)
 		KEY_F3, KEY_TAB:
 			show_numbers = not show_numbers
 		KEY_EQUAL, KEY_PLUS, KEY_KP_ADD:
@@ -593,7 +596,7 @@ func reset_view() -> void:
 ## Zooms by `factor`, keeping the spot under `screen_pos` (viewport pixels) still.
 func zoom_at(factor: float, screen_pos: Vector2) -> void:
 	var before := _screen_to_world(screen_pos)
-	var z := clampf(cam.zoom.x * factor, ZOOM_MIN, ZOOM_MAX)
+	var z := clampf(cam.zoom.x * factor, min_zoom(), ZOOM_MAX)
 	cam.zoom = Vector2(z, z)
 	pan_by(before - _screen_to_world(screen_pos))
 
@@ -640,7 +643,7 @@ func _draw_debug() -> void:
 							isle.grid_to_local(Vector2(path[i]) + Vector2(0.5, 0.5)), col, 2.0)
 	# brush outline under the mouse, as a circle lying on the ground
 	var mt := _mouse_tiles()
-	if (Input.is_key_pressed(KEY_CTRL) or Input.is_key_pressed(KEY_SHIFT)) and mt.x >= -1 and mt.y >= -1 and mt.x <= IsleMap.WIDTH + 1 and mt.y <= IsleMap.HEIGHT + 1:
+	if (brush_mode != 0 or Input.is_key_pressed(KEY_SHIFT)) and mt.x >= -1 and mt.y >= -1 and mt.x <= IsleMap.WIDTH + 1 and mt.y <= IsleMap.HEIGHT + 1:
 		var col := Color(0.9, 0.9, 0.8, 0.5)
 		if Input.is_key_pressed(KEY_SHIFT):
 			debug_layer.draw_polyline(Iso.ellipse(mt, ZAP_RADIUS), Color(1.0, 0.8, 0.4, 0.8), 2.0)
@@ -692,11 +695,11 @@ func _update_hud() -> void:
 		"Right click, Esc  stop building",
 		"Wheel, + -  zoom    Home  reset view",
 		"Right drag, arrows   pan",
-		"Ctrl+mouse  paint fog    [ ]  brush",
+		"F  X        fog brush: add / clear    [ ]  size",
 		"Shift+click debug zap",
 		"F6 F7 F8    wind / strength / light",
 		"Space N T   pause / step / speed",
-		"R  C  F     reset / clear / fill fog",
+		"R  C        reset / clear all fog",
 		"F3, Tab     fog numbers and lanes",
 		"G  H  F1    fog guide / guide / keys",
 	])
@@ -876,6 +879,7 @@ func _build_bottom_bar() -> void:
 	bar = BottomBar.new()
 	ui.add_child(bar)
 	bar.build_pressed.connect(func(kind: int) -> void:
+		_brush_off()
 		building = not (building and kind == build_kind)
 		_set_build_kind(kind)
 		if building:
@@ -886,6 +890,7 @@ func _build_bottom_bar() -> void:
 	bar.pause_toggled.connect(func(on: bool) -> void: paused = on)
 	bar.speed_toggled.connect(func(fast: bool) -> void: speed = 4.0 if fast else 1.0)
 	bar.guide_toggled.connect(_show_guide)
+	bar.brush_pressed.connect(_set_brush)
 	guide_panel = PanelContainer.new()
 	var style := StyleBoxFlat.new()
 	style.bg_color = Color(0.04, 0.07, 0.07, 0.95)
@@ -947,3 +952,37 @@ func _update_bottom_bar() -> void:
 		var mp := get_viewport().get_mouse_position()
 		fog_tip.position = mp + Vector2(18, 14)
 		fog_tip.size = Vector2(300, 0)
+
+
+## Picks the fog brush from the bar (or F / X); the same one again puts it away.
+func _set_brush(mode: int) -> void:
+	brush_mode = 0 if brush_mode == mode else mode
+	if brush_mode != 0:
+		building = false
+		selected = null
+	bar.show_brush(brush_mode)
+
+
+func _brush_off() -> void:
+	brush_mode = 0
+	bar.show_brush(0)
+
+
+var _land_px := Rect2()
+
+## The furthest zoom-out: just enough to see every isle between the top and bottom
+## bars (owner: "we dont need the maxed zoomed out level, just enough to see all the isles").
+func min_zoom() -> float:
+	if _land_px.size == Vector2.ZERO:
+		for y in IsleMap.HEIGHT:
+			for x in IsleMap.WIDTH:
+				var c := Vector2i(x, y)
+				if isle.is_water(c):
+					continue
+				for p in Iso.diamond(c, 0.0):
+					var r := Rect2(p, Vector2.ZERO)
+					_land_px = r if _land_px.size == Vector2.ZERO and _land_px.position == Vector2.ZERO else _land_px.merge(r)
+		_land_px = _land_px.grow(40.0)  # the banks under the shore, and a little water
+	var vs := get_viewport_rect().size
+	var room := Vector2(vs.x, vs.y - BAR_H - BottomBar.H)
+	return maxf(ZOOM_MIN, minf(room.x / _land_px.size.x, room.y / _land_px.size.y))
