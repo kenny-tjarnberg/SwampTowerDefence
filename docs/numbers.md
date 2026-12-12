@@ -41,3 +41,18 @@ step instead, so the fog slides smoothly; the average speed is the same idea.
 | Debug zap | 25 damage within 0.7 tiles | `main.gd` |
 
 Not yet: thick-fog drowned hitting each other (doc), swimmers (Gar Swimmer comes with the full roster).
+
+## Milestone 3: towers and light
+
+| What | Value | Source |
+|---|---|---|
+| Start stock | 12 Planks, 4 Glow Dust, 3 Bog Gas, 0 Scrap | doc |
+| Dawn pay | 6 Planks, 2 Glow Dust, 2 Bog Gas, 1-4 Scrap | doc |
+| Lantern Post cost | 3 Planks + 1 Glow Dust | doc |
+| Build rule | dry ground or dock, fog level 0 (lit), one tower per tile | doc |
+| Lantern Post attack | a light pulse every 1.5 s, 15 damage to every drowned in reach (= 10 dmg/s) | pulse is the owner's idea; timing a pick |
+| Lantern Post reach | 3 tiles; Haze -20%, Fog -50% (fog on the post's tile) | doc |
+| Thick fog | drowned standing in Thick are hidden from the light | doc |
+| Fog burn | burns fog radius 1 at 1 level/s | doc radius, rate a pick |
+| Upgrades | tier 2: 2 Scrap, +30% damage; tier 3: 4 Scrap, +30% reach | doc |
+| Tier 4 | 6 Scrap: Lighthouse Lens +30% reach again, or Burner Lantern +30% damage and burns fog radius 2 | pick |

@@ -1,0 +1,50 @@
+class_name TowerTypes
+## Tower numbers. First pass from the design doc ("First-pass numbers"); values marked
+## "pick" are prototype choices, listed in docs/numbers.md.
+
+enum Kind { LANTERN_POST }
+
+## Lantern Post stages: 1, 2, 3, then tier 4 down one of two paths.
+enum Stage { T1, T2, T3, LENS, BURNER }
+
+## Light towers lose range in fog and can't fire into Thick fog (design doc fog table).
+const FOG_RANGE := [1.0, 0.8, 0.5, 0.5]
+
+const LANTERN_COST := {"planks": 3, "glow_dust": 1}
+## Scrap to reach each stage (doc: upgrades 2 / 4 / 6 Scrap).
+const UPGRADE_SCRAP := {Stage.T2: 2, Stage.T3: 4, Stage.LENS: 6, Stage.BURNER: 6}
+
+## Per stage: range in tiles, damage per pulse, seconds between pulses, fog it burns
+## around itself (tiles), art. Doc: range 3, 10 dmg/s, clears fog radius 1; each tier
+## +30% damage or range. One pulse every 1.5 s of 15 damage = 10 dmg/s (pick).
+const LANTERN := {
+	Stage.T1: {"range": 3.0, "damage": 15.0, "every": 1.5, "burn": 1.0,
+		"art": "res://art/towers/lantern_post_1.png"},
+	Stage.T2: {"range": 3.0, "damage": 19.5, "every": 1.5, "burn": 1.0,
+		"art": "res://art/towers/lantern_post_2.png"},
+	Stage.T3: {"range": 3.9, "damage": 19.5, "every": 1.5, "burn": 1.0,
+		"art": "res://art/towers/lantern_post_3.png"},
+	# Lighthouse Lens: reaches far (pick: +30% range again)
+	Stage.LENS: {"range": 5.1, "damage": 19.5, "every": 1.5, "burn": 1.0,
+		"art": "res://art/towers/lantern_post_lens.png"},
+	# Burner Lantern: hits hard and burns the fog back further (pick)
+	Stage.BURNER: {"range": 3.9, "damage": 25.4, "every": 1.5, "burn": 2.0,
+		"art": "res://art/towers/lantern_post_burner.png"},
+}
+
+## The stage an upgrade leads to. Tier 3 forks: `alt` picks the Burner instead of the Lens.
+static func next_stage(stage: int, alt := false) -> int:
+	match stage:
+		Stage.T1:
+			return Stage.T2
+		Stage.T2:
+			return Stage.T3
+		Stage.T3:
+			return Stage.BURNER if alt else Stage.LENS
+	return -1
+
+
+const STAGE_NAMES := {
+	Stage.T1: "Lantern Post", Stage.T2: "Lantern Post II", Stage.T3: "Lantern Post III",
+	Stage.LENS: "Lighthouse Lens", Stage.BURNER: "Burner Lantern",
+}

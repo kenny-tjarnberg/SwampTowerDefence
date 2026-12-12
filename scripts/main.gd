@@ -3,8 +3,9 @@ extends Node2D
 ##
 ## Controls (also listed on screen):
 ##   Enter        start the night (at dusk) / try again (after losing)
-##   Left mouse   paint fog          Right mouse   clear fog
-##   Shift+click  debug zap: hurt the drowned under the mouse (until towers exist)
+##   B            build a Lantern Post: left click places it, right click or Esc stops
+##   Left click   pick a tower       U / Shift+U   upgrade it (Shift+U: Burner at tier 3)
+##   Ctrl+Left / Ctrl+Right   paint / clear fog (debug)     Shift+click   debug zap
 ##   Wheel, + / - zoom in and out    Middle drag or arrows   pan    Home   reset view
 ##   [ ]          brush size         W / Shift+W   turn the wind
 ##   S            wind strength      L             Keeper's Light on/off
@@ -25,6 +26,9 @@ const ZOOM_MAX := 3.0
 const ZOOM_STEP := 1.15           # per wheel notch or key press
 const PAN_SPEED := 600.0          # screen px per second with the arrow keys
 const HUD_W := 330.0              # the text panel on the right
+## The range ring is the pulse art's second frame, a clean ring RING_PX wide.
+const RING_FRAME := 1
+const RING_PX := 56.0
 
 var fog := FogGrid.new(IsleMap.WIDTH, IsleMap.HEIGHT)
 var isle: IsleMap
@@ -46,6 +50,16 @@ var title: Label
 var lose_screen: CanvasLayer
 var lose_text: Label
 var block: CabinBlock
+var stock := Stock.new()
+var builder: TowerBuilder
+## Above the fog: the towers' light pulses, the build ghost and the range ring (all art).
+var pulse_layer: Node2D
+var ghost: Sprite2D
+var range_ring: Sprite2D
+var building := false
+var selected: Tower
+var notice := ""
+var _notice_time := 0.0
 
 var paused := false
 var speed := 1.0
@@ -83,6 +97,26 @@ func _ready() -> void:
 	overlay.setup(fog, isle.bounds_px())
 	overlay.modulate = Color(0.78, 0.84, 0.84)  # night fog, not daylight white
 
+	pulse_layer = Node2D.new()
+	pulse_layer.position = MAP_ORIGIN
+	add_child(pulse_layer)
+	builder = TowerBuilder.new(isle, fog, stock, director, pulse_layer)
+	director.night_cleared.connect(_on_dawn)
+	ghost = Sprite2D.new()
+	ghost.texture = preload("res://art/towers/lantern_post_1.png")
+	ghost.centered = false
+	ghost.scale = Vector2(Tower.ART_SCALE, Tower.ART_SCALE)
+	ghost.offset = Vector2(-ghost.texture.get_width() / 2.0, -ghost.texture.get_height() + Tower.FOOT_TO_CENTRE)
+	ghost.visible = false
+	pulse_layer.add_child(ghost)
+	range_ring = Sprite2D.new()  # a frame of the pulse art, held still
+	range_ring.texture = Tower.PULSE
+	range_ring.hframes = Tower.PULSE_FRAMES
+	range_ring.frame = RING_FRAME
+	range_ring.modulate = Color(1, 1, 1, 0.3)
+	range_ring.visible = false
+	pulse_layer.add_child(range_ring)
+
 	debug_layer = Node2D.new()
 	debug_layer.position = MAP_ORIGIN
 	debug_layer.draw.connect(_draw_debug)
@@ -96,12 +130,12 @@ func _ready() -> void:
 	ui.layer = 5
 	add_child(ui)
 	vane_layer = Node2D.new()
-	vane_layer.position = get_viewport_rect().size - Vector2(HUD_W - 110, 76)
+	vane_layer.position = get_viewport_rect().size - Vector2(HUD_W - 110, 60)
 	vane_layer.draw.connect(_draw_vane)
 	ui.add_child(vane_layer)
 
 	title =_make_label(Vector2(24, 14), 24)
-	title.text = "What the Bog Takes  ·  lanes and enemies"
+	title.text = "What the Bog Takes  ·  towers and light"
 	banner = _make_label(Vector2(24, 46), 16)
 	banner.add_theme_color_override("font_color", Color("e0c48a"))
 	hud = _make_label(Vector2(get_viewport_rect().size.x - HUD_W, 62), 15)
@@ -112,7 +146,7 @@ func _ready() -> void:
 	hud.add_theme_stylebox_override("normal", panel)
 	_build_lose_screen()
 
-	_keeper_light_index = fog.add_light(isle.cabin_centre(), KEEPER_LIGHT_RADIUS, KEEPER_LIGHT_RATE)
+	_add_keeper_light()
 	reset_demo_fog()
 	_read_cmdline()
 
@@ -186,10 +220,84 @@ func reset_demo_fog() -> void:
 
 func try_again() -> void:
 	director.reset_run()
+	builder.clear()
+	selected = null
+	stock.reset()
+	fog.lights.clear()
+	_add_keeper_light()
 	reset_demo_fog()
 	lose_screen.visible = false
 	isle.queue_redraw()
 	block.queue_redraw()
+
+
+func _add_keeper_light() -> void:
+	_keeper_light_index = fog.add_light(isle.cabin_centre(), KEEPER_LIGHT_RADIUS,
+			KEEPER_LIGHT_RATE if keeper_light_on else 0.0)
+
+
+func _on_dawn(night: int) -> void:
+	var scrap := stock.dawn(director.rng)
+	_say("Dawn after night %d: +6 Planks, +2 Glow Dust, +2 Bog Gas, +%d Scrap" % [night, scrap])
+
+
+func _say(text: String) -> void:
+	notice = text
+	_notice_time = 4.0
+
+
+func _mouse_cell() -> Vector2i:
+	var t := _mouse_tiles()
+	return Vector2i(floor(t.x), floor(t.y))
+
+
+## The build ghost under the mouse (dimmed red where it can't go) and the chosen
+## tower's reach, both from the art.
+func _update_build_view() -> void:
+	var cell := _mouse_cell()
+	ghost.visible = building and fog.in_bounds(cell)
+	if ghost.visible:
+		ghost.position = isle.grid_to_local(Vector2(cell) + Vector2(0.5, 0.5))
+		ghost.modulate = Color(1, 1, 1, 0.7) if builder.why_not(cell) == "" else Color(1, 0.4, 0.35, 0.5)
+	var shown: Tower = selected
+	if building and ghost.visible:
+		shown = null
+		range_ring.position = ghost.position
+		_size_ring(TowerTypes.LANTERN[TowerTypes.Stage.T1].range * TowerTypes.FOG_RANGE[fog.level(cell)])
+	range_ring.visible = ghost.visible or (shown != null and is_instance_valid(shown))
+	if shown != null and is_instance_valid(shown):
+		range_ring.position = shown.position
+		_size_ring(shown.reach())
+
+
+func _size_ring(reach_tiles: float) -> void:
+	var s := reach_tiles * sqrt(2.0) * Iso.TILE_W / RING_PX
+	range_ring.scale = Vector2(s, s)
+
+
+func _click(cell: Vector2i) -> void:
+	if building:
+		var why := builder.why_not(cell)
+		if why != "":
+			_say("Can't build there: " + why)
+			return
+		selected = builder.build(cell)
+		lanes.update_costs()
+		return
+	selected = builder.tower_at(cell)
+
+
+func _upgrade(alt: bool) -> void:
+	var t: Tower = selected if selected != null else builder.tower_at(_mouse_cell())
+	if t == null:
+		_say("Pick a tower first (left click on it)")
+		return
+	var why := builder.why_not_upgrade(t, alt)
+	if why != "":
+		_say("Can't upgrade: " + why)
+		return
+	builder.upgrade(t, alt)
+	_say("Upgraded to " + TowerTypes.STAGE_NAMES[t.stage])
 
 
 func _on_lost(night: int) -> void:
@@ -212,6 +320,9 @@ func _process(delta: float) -> void:
 			overlay.refresh()
 			lanes.update_costs()
 		director.tick(delta * speed)
+		builder.tick(delta * speed, director.enemies())
+	_notice_time -= delta
+	_update_build_view()
 	_update_hud()
 	debug_layer.queue_redraw()
 	vane_layer.queue_redraw()
@@ -222,7 +333,7 @@ func _process(delta: float) -> void:
 
 
 func _handle_brush(delta: float) -> void:
-	if Input.is_key_pressed(KEY_SHIFT) or lose_screen.visible:
+	if not Input.is_key_pressed(KEY_CTRL) or lose_screen.visible:
 		return
 	var paint := Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
 	var clear := Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)
@@ -251,6 +362,11 @@ func _unhandled_input(event: InputEvent) -> void:
 			zoom_at(1.0 / ZOOM_STEP, event.position)
 		elif event.button_index == MOUSE_BUTTON_LEFT and event.shift_pressed:
 			director.zap(_mouse_tiles(), ZAP_RADIUS, ZAP_DAMAGE)
+		elif event.button_index == MOUSE_BUTTON_LEFT and not event.ctrl_pressed:
+			_click(_mouse_cell())
+		elif event.button_index == MOUSE_BUTTON_RIGHT and not event.ctrl_pressed:
+			building = false
+			selected = null
 	if not (event is InputEventKey and event.pressed and not event.echo):
 		return
 	match event.keycode:
@@ -259,6 +375,15 @@ func _unhandled_input(event: InputEvent) -> void:
 				try_again()
 			else:
 				director.start_night()
+		KEY_B:
+			building = not building
+			if building:
+				selected = null
+		KEY_ESCAPE:
+			building = false
+			selected = null
+		KEY_U:
+			_upgrade(event.shift_pressed)
 		KEY_BRACKETRIGHT:
 			brush_radius = minf(brush_radius + 0.5, 4.0)
 		KEY_BRACKETLEFT:
@@ -357,7 +482,7 @@ func _draw_debug() -> void:
 							isle.grid_to_local(Vector2(path[i]) + Vector2(0.5, 0.5)), col, 2.0)
 	# brush outline under the mouse, as a circle lying on the ground
 	var mt := _mouse_tiles()
-	if mt.x >= -1 and mt.y >= -1 and mt.x <= IsleMap.WIDTH + 1 and mt.y <= IsleMap.HEIGHT + 1:
+	if (Input.is_key_pressed(KEY_CTRL) or Input.is_key_pressed(KEY_SHIFT)) and mt.x >= -1 and mt.y >= -1 and mt.x <= IsleMap.WIDTH + 1 and mt.y <= IsleMap.HEIGHT + 1:
 		var col := Color(0.9, 0.9, 0.8, 0.5)
 		if Input.is_key_pressed(KEY_SHIFT):
 			debug_layer.draw_polyline(Iso.ellipse(mt, ZAP_RADIUS), Color(1.0, 0.8, 0.4, 0.8), 2.0)
@@ -409,28 +534,39 @@ func _update_hud() -> void:
 	if fog.in_bounds(mc):
 		var lv := fog.level(mc)
 		under = "Under mouse: %.2f  (%s)" % [fog.get_fog(mc), FogGrid.LEVEL_NAMES[lv]]
+	var mode := "BUILD: Lantern Post (3 Planks, 1 Glow Dust)" if building else ""
+	var picked := ""
+	if selected != null and is_instance_valid(selected):
+		var nxt := TowerTypes.next_stage(selected.stage)
+		picked = "%s  ·  reach %.1f  ·  %d dmg / %.1f s" % [TowerTypes.STAGE_NAMES[selected.stage],
+				selected.reach(), int(selected.stats.damage), selected.stats.every]
+		if nxt >= 0:
+			picked += "\n   U: upgrade for %d Scrap" % TowerTypes.UPGRADE_SCRAP[nxt]
+			if selected.stage == TowerTypes.Stage.T3:
+				picked += " (Lens),  Shift+U: Burner"
 	hud.text = "\n".join([
 		"Windows lit  %d / %d" % [cabin.lit_count(), cabin.window_tiles.size()],
 		"Drowned put down  %d   reached the cabin  %d" % [director.kills, director.escaped],
-		"WIND  %s  strength %d" % [FogGrid.WIND_NAMES[fog.wind_index], fog.wind_strength],
-		"Keeper's Light  %s     Sim %s x%d" % ["on" if keeper_light_on else "off",
+		stock.line(),
+		"WIND  %s  strength %d     Sim %s x%d" % [FogGrid.WIND_NAMES[fog.wind_index], fog.wind_strength,
 				"PAUSED" if paused else "running", int(speed)],
 		"Thick %d   Fog %d   Haze %d   Clear %d" % [counts[3], counts[2], counts[1], counts[0]],
 		under,
+		mode if mode != "" else picked,
+		notice if _notice_time > 0.0 else "",
 		"",
-		"Enter        start night / try again",
-		"Left / Right mouse   paint / clear fog",
-		"Shift+click  debug zap the drowned",
-		"[ ]          brush size (%.1f)" % brush_radius,
-		"Wheel  + -   zoom",
-		"Middle drag or arrows   pan",
-		"Home         reset the view",
-		"W / Shift+W  turn wind    S  strength",
-		"L            Keeper's Light",
-		"Space / N    pause / step",
-		"T            speed x1 / x4",
-		"R  C  F      reset / clear / fill fog",
-		"F3 or Tab    fog numbers and lanes",
+		"Enter       start night / try again",
+		"B           build a Lantern Post",
+		"Click / U   pick a tower / upgrade it",
+		"Right, Esc  stop building",
+		"Wheel, + -  zoom    Home  reset view",
+		"Mid drag, arrows   pan",
+		"Ctrl+mouse  paint fog    [ ]  brush",
+		"Shift+click debug zap",
+		"W  S  L     wind / strength / light",
+		"Space N T   pause / step / speed",
+		"R  C  F     reset / clear / fill fog",
+		"F3, Tab     fog numbers and lanes",
 	])
 
 
@@ -454,6 +590,15 @@ func _read_cmdline() -> void:
 			speed = float(a.trim_prefix("--speed="))
 		elif a.begins_with("--zoom="):
 			zoom_at(float(a.trim_prefix("--zoom=")), get_viewport_rect().size / 2.0)
+		elif a == "--towers":  # a Lantern Post by each bridge, for previews
+			for c in [Vector2i(19, 12), Vector2i(13, 15), Vector2i(28, 9), Vector2i(3, 20)]:
+				builder.build(c)
+		elif a.begins_with("--scrap="):
+			stock.have.scrap = int(a.trim_prefix("--scrap="))
+		elif a == "--upgrade":  # the first tower up to the Burner
+			for i in 3:
+				builder.upgrade(builder.towers[0], true)
+			selected = builder.towers[0]
 		elif a == "--night":
 			director.start_night()
 

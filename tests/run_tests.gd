@@ -31,6 +31,7 @@ func _initialize() -> void:
 	_test_night_clears()
 	_test_fog_confuses()
 	_test_zap()
+	_test_towers()
 	_test_iso()
 	# smoke test: the real scene runs for a few frames
 	_scene = load("res://scenes/main.tscn").instantiate()
@@ -259,7 +260,7 @@ func _test_lanes_reach_the_cabin() -> void:
 
 func _world(seed_value: int = 7) -> Dictionary:
 	var isle := IsleMap.new()
-	var fog := FogGrid.new()
+	var fog := FogGrid.new(IsleMap.WIDTH, IsleMap.HEIGHT)
 	fog.thin_rate = 0.0
 	fog.wind_strength = 0
 	var lanes := LanePaths.new(isle, fog)
@@ -446,4 +447,73 @@ func _test_iso() -> void:
 	_check(w.director.y_sort_enabled, "the drowned and the cabin sort by depth")
 	var b := isle.bounds_px()
 	_check(b.size == Vector2(1792, 912), "the map is 1792 x 912 px on screen")
+	_free_world(w)
+
+
+# --- milestone 3: towers and light ---
+
+func _test_towers() -> void:
+	var w := _world()
+	var fog: FogGrid = w.fog
+	var d: NightDirector = w.director
+	var stock := Stock.new()
+	var pulses := Node2D.new()
+	root.add_child(pulses)
+	var b := TowerBuilder.new(w.isle, fog, stock, d, pulses)
+	var spot := Vector2i(19, 12)
+	_check(b.why_not(Vector2i(0, 0)) != "", "no building on water")
+	_check(b.why_not(Vector2i(10, 8)) != "", "no building on mud")
+	fog.set_fog(spot, 1.0)
+	_check(b.why_not(spot).begins_with("too foggy"), "no building in fog: only on lit ground")
+	fog.set_fog(spot, 0.0)
+	var t := b.build(spot)
+	_check(t != null and stock.have.planks == 9 and stock.have.glow_dust == 3,
+			"a Lantern Post costs 3 Planks and 1 Glow Dust")
+	_check(b.why_not(spot) == "already built on", "one tower per tile")
+	_check(t.get_parent() == d and d.y_sort_enabled, "towers sort by depth with the drowned")
+	# the pulse hurts every drowned in reach at once, and nothing outside it
+	var near := d.spawn(EnemyTypes.Kind.BLOATED_SAILOR, Vector2i(17, 12))
+	var near2 := d.spawn(EnemyTypes.Kind.BONE_CRAB, Vector2i(19, 10))
+	var far := d.spawn(EnemyTypes.Kind.BLOATED_SAILOR, Vector2i(12, 9))
+	var all: Array[Enemy] = [near, near2, far]
+	t.tick(0.01, all)
+	_check(near.hp < near.max_hp and near2.hp < near2.max_hp and far.hp == far.max_hp,
+			"a light pulse hits every drowned in reach, none beyond")
+	_check(pulses.get_child_count() == 1 and pulses.get_child(0) is Sprite2D,
+			"the pulse shows as the pulse art")
+	var hp := near.hp
+	t.tick(1.0, all)
+	_check(near.hp == hp, "the lantern waits between pulses")
+	t.tick(0.6, all)
+	_check(near.hp < hp, "and pulses again after 1.5 s")
+	# fog: shorter reach, and nothing hidden in Thick fog
+	_check(is_equal_approx(t.reach(), 3.0), "Lantern Post reaches 3 tiles in clear air")
+	fog.set_fog(spot, 1.0)
+	_check(is_equal_approx(t.reach(), 2.4), "Haze cuts its reach by 20%")
+	fog.set_fog(spot, 2.0)
+	_check(is_equal_approx(t.reach(), 1.5), "Fog cuts its reach by half")
+	fog.set_fog(spot, 0.0)
+	fog.set_fog(Vector2i(17, 12), 3.0)
+	_check(not t.can_hit(near), "its light can't reach into Thick fog")
+	# its light burns the fog back around it
+	fog.set_fog(spot, 2.0)
+	var before := fog.get_fog(spot)
+	fog.step(1.0)
+	_check(fog.get_fog(spot) < before, "a Lantern Post burns back the fog on its tile")
+	# upgrades cost Scrap and follow the tiers, forking at tier 3
+	_check(b.why_not_upgrade(t) == "needs 2 Scrap", "upgrades need Scrap")
+	stock.have.scrap = 12
+	_check(b.upgrade(t) and t.stage == TowerTypes.Stage.T2 and stock.have.scrap == 10, "tier 2 costs 2 Scrap")
+	_check(t.stats.damage > TowerTypes.LANTERN[TowerTypes.Stage.T1].damage, "tier 2 hits harder")
+	_check(b.upgrade(t) and t.stage == TowerTypes.Stage.T3 and t.stats.range > 3.0, "tier 3 reaches further")
+	_check(b.upgrade(t, true) and t.stage == TowerTypes.Stage.BURNER and stock.have.scrap == 0,
+			"tier 3 forks: Shift+U makes a Burner Lantern for 6 Scrap")
+	_check(fog.lights[-1].radius == 2.0, "the Burner burns the fog back further")
+	_check(b.why_not_upgrade(t) == "fully upgraded", "nothing past tier 4")
+	# dawn pays out
+	var rng := RandomNumberGenerator.new()
+	var scrap := stock.dawn(rng)
+	_check(stock.have.planks == 15 and scrap >= 1 and scrap <= 4, "dawn pays 6 Planks and 1-4 Scrap")
+	b.clear()
+	pulses.free()
 	_free_world(w)
