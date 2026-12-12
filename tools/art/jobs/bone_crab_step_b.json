@@ -1,0 +1,9 @@
+{
+  "name": "bone_crab_step_b",
+  "aspect": "16:9",
+  "refs": [
+    "art/source/bone_crab.png"
+  ],
+  "ref_max": 1376,
+  "prompt": "Redraw the SECOND reference image: the same two Bone Crabs (a crab wearing a cracked old skull as its shell), at the same positions and the same size, with the same skull, colours, pixel size and flat magenta background, but in a NEW, CLEARLY DIFFERENT walking pose. This is a key frame of a fast scuttling walk cycle, so the legs must move a LOT compared with the reference. On BOTH crabs: the four walking legs on the RIGHT-hand side of the picture are swung high up into the air mid-stride, knees sharply bent upward and the pointed tips lifted far off the ground, at least a third of a leg's length higher than in the reference; at the same time the four legs on the LEFT-hand side are stretched out long and wide, braced flat with their tips planted far out on the ground. The big claw is lowered, the small claw raised up high. The skull shell tilts slightly towards the left. Keep exactly eight legs and two claws on each crab, nothing extra."
+}
