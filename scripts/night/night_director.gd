@@ -32,6 +32,7 @@ var wave := 0               # 1..3 while a night runs
 var kills := 0
 var escaped := 0            # reached the cabin
 var _queue: Array = []      # [{ "kind": int, "wave": int }] still to spawn tonight
+var night_total := 0         # drowned planned for tonight
 var _spawn_timer := 0.0
 
 
@@ -110,6 +111,7 @@ func start_night() -> void:
 	if state != State.DUSK:
 		return
 	_queue = plan_night(night)
+	night_total = _queue.size()
 	wave = 1
 	_spawn_timer = 0.0
 	state = State.NIGHT
@@ -176,3 +178,8 @@ func _on_all_out() -> void:
 		return
 	state = State.LOST
 	lost.emit(night)
+
+
+## Tonight's drowned still to come or still on the isle.
+func remaining() -> int:
+	return _queue.size() + enemies().size()

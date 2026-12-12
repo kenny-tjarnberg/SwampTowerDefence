@@ -50,6 +50,7 @@ var _drag_moved := 0.0
 const DRAG_CLICK_PX := 6.0      # a right press that moves less than this is a click
 var hud: Label
 var banner: Label
+var tide_panel: TidePanel
 var title: Label
 var lose_screen: RunScreens   ## the dawn, end-of-Tide and Lore screens (name kept: it pauses play)
 var lore := Lore.new()
@@ -180,6 +181,11 @@ func _ready() -> void:
 	banner = _make_label(Vector2(24, 82), 16)
 	banner.add_theme_color_override("font_color", Color("e0c48a"))
 	hud = _make_label(Vector2(get_viewport_rect().size.x - HUD_W, 62), 15)
+	title.visible = false   # the Tide panel says it all now
+	banner.visible = false
+	tide_panel = TidePanel.new(Lore.TIDE_NIGHTS)
+	tide_panel.position = Vector2(14, BAR_H + 10)
+	ui.add_child(tide_panel)
 	var panel := StyleBoxFlat.new()  # keeps the text readable when the isle is zoomed under it
 	panel.bg_color = Color(0.04, 0.07, 0.07, 0.72)
 	panel.set_content_margin_all(10)
@@ -434,6 +440,8 @@ func _process(delta: float) -> void:
 	debug_layer.queue_redraw()
 	_update_top_bar()
 	_update_bottom_bar()
+	tide_panel.show_state(director.night, director.state, director.wave, NightDirector.WAVES_PER_NIGHT,
+			director.remaining(), director.night_total, cabin.lit, get_process_delta_time())
 	if _shot_path != "":
 		_shot_time -= delta
 		if _shot_time <= 0.0:
@@ -645,7 +653,6 @@ func _update_hud() -> void:
 		under = "Under mouse: %.2f  (%s)" % [fog.get_fog(mc), FogGrid.LEVEL_NAMES[lv]]
 	var mode := ("BUILD: %s (%s)" % [TowerTypes.KIND_NAMES[build_kind], TowerTypes.COST_TEXT[build_kind]]) if building else ""
 	var lines: Array[String] = [
-		"Windows lit  %d / %d" % [cabin.lit_count(), cabin.window_tiles.size()],
 		"Drowned put down  %d   reached the cabin  %d" % [director.kills, director.escaped],
 	]
 	if not relics.is_empty():
@@ -1039,7 +1046,8 @@ func _end_tide(won: bool, night: int) -> void:
 	lore.marks += pay.marks
 	lore.tides += 1
 	lore.best_night = maxi(lore.best_night, night)
-	lore.save()
+	if _shot_path == "":  # preview screenshots never touch the real save
+		lore.save()
 	lose_screen.show_end(won, night, director.kills, pay)
 	if won:
 		director.state = NightDirector.State.LOST  # the Tide is over either way: Enter starts a new one
