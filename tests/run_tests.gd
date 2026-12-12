@@ -32,6 +32,7 @@ func _initialize() -> void:
 	_test_fog_confuses()
 	_test_zap()
 	_test_towers()
+	_test_decor()
 	_test_iso()
 	# smoke test: the real scene runs for a few frames
 	_scene = load("res://scenes/main.tscn").instantiate()
@@ -516,4 +517,27 @@ func _test_towers() -> void:
 	_check(stock.have.planks == 15 and scrap >= 1 and scrap <= 4, "dawn pays 6 Planks and 1-4 Scrap")
 	b.clear()
 	pulses.free()
+	_free_world(w)
+
+
+func _test_decor() -> void:
+	var w := _world()
+	var isle: IsleMap = w.isle
+	var lanes: LanePaths = w.lanes
+	var on_lane := {}
+	for route in [LanePaths.Route.WALK, LanePaths.Route.SWIM]:
+		for s in lanes.spawn_tiles(route):
+			for c in lanes.path_to_goal(route, s):
+				on_lane[c] = true
+	var ok := true
+	var buildable := false
+	for c in IsleDecor.taken_tiles():
+		if on_lane.has(c):
+			ok = false
+		var t := isle.tile_at(c)
+		if t == IsleMap.Tile.DRY or t == IsleMap.Tile.DOCK or t == IsleMap.Tile.BRIDGE \
+				or t == IsleMap.Tile.CHANNEL or t == IsleMap.Tile.BEACH or t == IsleMap.Tile.CABIN:
+			buildable = true
+	_check(ok, "rotten trees and flooded things stay off the lanes")
+	_check(not buildable, "and off the ground you build on, the beaches and the channel")
 	_free_world(w)

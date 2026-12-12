@@ -87,6 +87,11 @@ func _ready() -> void:
 	add_child(director)
 	director.setup(lanes, fog, cabin)
 	director.lost.connect(_on_lost)
+	var flat_decor := Node2D.new()  # lily pads and scum, under everything that stands
+	flat_decor.position = MAP_ORIGIN
+	add_child(flat_decor)
+	move_child(flat_decor, director.get_index())
+	IsleDecor.build(isle, director, flat_decor)
 	block = CabinBlock.new()
 	director.add_child(block)
 	block.setup(cabin, isle.cabin_centre())
