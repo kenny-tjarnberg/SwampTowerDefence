@@ -101,7 +101,7 @@ func advance(delta: float) -> void:
 		var to_edge := edge - gpos
 		gpos = edge if to_edge.length() <= step else gpos + to_edge.normalized() * step
 		if to_edge.length() > 0.001:
-			facing = facing_for(to_edge)
+			facing = facing_for(to_edge) as Facing
 			_anim += delta * SHEETS[kind].fps
 		_place()
 		queue_redraw()
@@ -111,7 +111,7 @@ func advance(delta: float) -> void:
 	var target := _centre(next_tile)
 	var to := target - gpos
 	if to.length() > 0.001:
-		facing = facing_for(to)
+		facing = facing_for(to) as Facing
 		_anim += delta * SHEETS[kind].fps * current_speed() / stats.speed
 	if to.length() <= move:
 		gpos = target

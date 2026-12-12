@@ -369,7 +369,7 @@ func _click(cell: Vector2i) -> void:
 
 ## Which tower B / 1 / 2 / 3 builds; the ghost shows its art.
 func _set_build_kind(kind: int) -> void:
-	build_kind = kind
+	build_kind = kind as TowerTypes.Kind
 	ghost.hframes = 1
 	ghost.frame = 0
 	match kind:
@@ -560,8 +560,8 @@ func reset_view() -> void:
 	_home_zoom = minf(room.x / b.size.x, room.y / b.size.y) * START_CLOSER
 	cam.zoom = Vector2(_home_zoom, _home_zoom)
 	var spot := Vector2(10 + room.x / 2.0, 80 + room.y / 2.0)  # where the cabin shows
-	var cabin := isle.grid_to_local(isle.cabin_centre())
-	cam.position = MAP_ORIGIN + cabin - (spot - vs / 2.0) / _home_zoom
+	var cabin_px := isle.grid_to_local(isle.cabin_centre())
+	cam.position = MAP_ORIGIN + cabin_px - (spot - vs / 2.0) / _home_zoom
 
 ## Zooms by `factor`, keeping the spot under `screen_pos` (viewport pixels) still.
 func zoom_at(factor: float, screen_pos: Vector2) -> void:

@@ -51,7 +51,7 @@ func centre() -> Vector2:
 
 
 func set_stage(s: int) -> void:
-	stage = s
+	stage = s as TowerTypes.Stage
 	stats = TowerTypes.LANTERN[s]
 	var tex: Texture2D = load(stats.art)
 	_sprite.texture = tex

@@ -241,12 +241,12 @@ func _at(c: Vector2i, u: float, v: float) -> Vector2:
 
 
 ## Draws a 2x art prop standing with its bottom middle at `foot`, at `scale`.
-func _prop(tex: Texture2D, foot: Vector2, scale: float) -> void:
-	var size := Vector2(tex.get_size()) * scale
+func _prop(tex: Texture2D, foot: Vector2, k: float) -> void:
+	var size := Vector2(tex.get_size()) * k
 	_plants.draw_texture_rect(tex, Rect2((foot - Vector2(size.x / 2.0, size.y)).round(), size), false)
 
 
-## What grows on a tile: reeds and cattails, the odd tuft (no mud pools: owner said they didn.t fit).
+## What grows on a tile: reeds and cattails, the odd tuft (no mud pools: owner said they did not fit).
 func _draw_tile_detail(t: int, c: Vector2i) -> void:
 	var h := absi(hash(c))
 	match t:
