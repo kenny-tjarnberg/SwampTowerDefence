@@ -95,6 +95,7 @@ def main():
         for p in c.get("content", {}).get("parts", []):
             if "inlineData" in p:
                 out = ROOT / "art" / "source" / f"{job['name']}.png"
+                out.parent.mkdir(parents=True, exist_ok=True)
                 Image.open(io.BytesIO(base64.b64decode(p["inlineData"]["data"]))).save(out)
                 log(job, model_id, price, f"ok, {out.relative_to(ROOT)}")
                 print("saved", out); return

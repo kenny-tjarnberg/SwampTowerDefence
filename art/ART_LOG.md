@@ -36,3 +36,5 @@ One line per call. Budget and rules: TRACKER.md.
 | 2026-12-12 | hud/hud_buttons | gemini-3.1-flash-image | 0.067 | ok, art/source/hud/hud_buttons.png |
 | 2026-12-12 | hud/hud_icons | gemini-3.1-flash-image | 0.067 | ok, art/source/hud/hud_icons.png |
 | 2026-12-12 | hud/hud_buttons_pressed | gemini-3.1-flash-image | 0.067 | ok, art/source/hud/hud_buttons_pressed.png |
+| 2026-12-12 | concepts/tower_concepts | gemini-3.1-flash-image | 0.067 | lost: output folder missing (fixed) |
+| 2026-12-12 | concepts/tower_concepts | gemini-3.1-flash-image | 0.067 | ok, art/source/concepts/tower_concepts.png |
