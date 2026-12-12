@@ -60,6 +60,7 @@ def main():
     skulls = np.zeros(a.shape, bool)
     for x0, x1 in ((0, 700), (700, rgb.shape[1])):
         skulls[:, x0:x1] = skull_mask(img[:, x0:x1])
+    fronts = {}
     for pose, legs in POSES.items():
         im = Image.new("RGB", (rgb.shape[1], rgb.shape[0]), (255, 0, 255))
         d = ImageDraw.Draw(im)
@@ -74,6 +75,12 @@ def main():
         arr[skulls] = rgb[skulls]
         Image.fromarray(arr).save(ROOT / f"art/source/guide_bone_crab_step_{pose}.png")
         print("wrote", f"art/source/guide_bone_crab_step_{pose}.png")
+        fronts[pose] = arr[:, :688]
+    # front view only, both steps side by side (pose A left, B right): the full-crab
+    # reference made Gemini copy the rest pose, so this guide goes without it
+    both = np.concatenate([fronts["a"], fronts["b"]], axis=1)
+    Image.fromarray(both).save(ROOT / "art/source/guide_bone_crab_front_steps.png")
+    print("wrote art/source/guide_bone_crab_front_steps.png")
 
 
 if __name__ == "__main__":

@@ -117,7 +117,11 @@ POSES = ["bone_crab.png", "bone_crab_l_lift.png", "bone_crab_l_spread.png",
 # rests; then the other side.
 # Back: the two poses traced over grey leg guides (make_crab_guides.py), big clear steps:
 # left legs up, rest, right legs up, rest. (The back r_lift pose grew an extra claw: unused.)
-CYCLES = {"walk_se": [1, 2, 2, 0, 3, 4, 4, 0], "walk_nw": [5, 5, 0, 0, 6, 6, 0, 0]}
+# Front: the two poses traced over a guide without the crab reference
+# (bone_crab_front_steps.png: step A left, step B right). Their legs are thinner than the
+# rest pose's, so the front walk uses only those two.
+FRONT_STEPS = "bone_crab_front_steps.png"
+CYCLES = {"walk_se": [7, 7, 8, 8, 7, 7, 8, 8], "walk_nw": [5, 5, 0, 0, 6, 6, 0, 0]}
 
 
 def main_body(img):
@@ -158,12 +162,20 @@ def align(base, img, search=10):
 
 def main():
     sets = [views(SRC.parent / n) for n in POSES]
+    rgb = np.array(Image.open(SRC.parent / FRONT_STEPS).convert("RGB"))
+    snapped, pitch, _ = snap(rgb)
+    half = int(round(688 / pitch))
+    for part in (snapped[:, :half], snapped[:, half:]):
+        sets.append((main_body(to_rgba(part)), None, pitch))
     print("pitches", [round(p, 2) for _, _, p in sets])
     cells, width = {}, 0
     for k, name in ((0, "walk_se"), (1, "walk_nw")):
         base = np.pad(sets[0][k], ((PAD, PAD), (PAD, PAD), (0, 0)))
         poses = [base]
         for st in sets[1:]:
+            if st[k] is None:
+                poses.append(None)
+                continue
             b, moved, shift = align(base, np.pad(st[k], ((PAD, PAD), (PAD, PAD), (0, 0))))
             print(f"  {name}: pose aligned by {shift}")
             poses.append(moved[:base.shape[0], :base.shape[1]])

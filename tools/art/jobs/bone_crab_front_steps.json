@@ -1,0 +1,9 @@
+{
+  "name": "bone_crab_front_steps",
+  "aspect": "16:9",
+  "ref_max": 1376,
+  "refs": [
+    "art/source/guide_bone_crab_front_steps.png"
+  ],
+  "prompt": "The reference raft is ONLY a style guide: do NOT draw it. The SECOND reference image is a pose guide: REPAINT it. It shows the same crab twice, two frames of its walk (left: the legs on the left-hand side of the crab lifted mid-step, the right-hand legs planted wide; right: the right-hand legs lifted, the left-hand legs planted wide). The Bone Crab is a grim swamp crab wearing a cracked yellowed human skull as its shell. The two skull shells in the guide stay exactly as they are, pixel for pixel. Every grey shape becomes part of the crab, keeping the grey shape's EXACT position, length and angle: each grey line becomes one jointed, spiky, pale bone-white walking leg with dark grey-brown joints and a sharp dark tip (the round grey dots are the knee joints), and each grey blob on a thick grey arm becomes a jagged pale bone claw (a big pincer low in front, a smaller pincer at the right). Bold dark outlines, the same pixel size as the skulls. No extra legs or claws beyond the grey shapes, no grey left over, no text, no ground, no shadow, perfectly flat magenta between and around the two crabs."
+}
