@@ -51,3 +51,11 @@ func hit(damage: float) -> void:
 
 func tick(_delta: float, _enemies: Array[Enemy]) -> void:
 	pass
+
+
+## Charlie nails it back together.
+func mend(amount: float) -> void:
+	if done:
+		return
+	hp = minf(hp + amount, max_hp)
+	_sprite.frame = 1 if hp < max_hp / 2.0 else 0

@@ -56,6 +56,10 @@ var lose_text: Label
 var block: CabinBlock
 var stock := Stock.new()
 var builder: TowerBuilder
+var charlie: Charlie
+var supplies: Supplies
+## Where Charlie stands at the start: on the cabin isle, by the dock path.
+const CHARLIE_START := Vector2(14.5, 12.5)
 ## Above the fog: the towers' light pulses, the build ghost and the range ring (all art).
 var pulse_layer: Node2D
 var ghost: Sprite2D
@@ -112,6 +116,13 @@ func _ready() -> void:
 	add_child(pulse_layer)
 	builder = TowerBuilder.new(isle, fog, stock, director, pulse_layer, lanes)
 	director.night_cleared.connect(_on_dawn)
+	charlie = Charlie.new()
+	director.add_child(charlie)
+	charlie.setup(isle, fog, CHARLIE_START)
+	supplies = Supplies.new(isle, director)
+	charlie.picked_up.connect(_on_picked_up)
+	director.enemy_died.connect(func(kind: int, at: Vector2) -> void:
+		supplies.drop_from(kind, at, director.rng))
 	director.night_started.connect(_on_night_started)
 	ghost = Sprite2D.new()
 	ghost.centered = false
@@ -234,6 +245,9 @@ func try_again() -> void:
 	stock.reset()
 	fog.lights.clear()
 	_add_keeper_light()
+	supplies.clear()
+	charlie.gpos = CHARLIE_START
+	charlie.add_lantern()
 	reset_demo_fog()
 	lose_screen.visible = false
 	isle.queue_redraw()
@@ -246,8 +260,58 @@ func _add_keeper_light() -> void:
 
 
 func _on_dawn(night: int) -> void:
-	var scrap := stock.dawn(director.rng)
-	_say("Dawn after night %d: +6 Planks, +2 Glow Dust, +2 Bog Gas, +%d Scrap" % [night, scrap])
+	var taken := {}
+	for t in builder.towers:
+		if is_instance_valid(t):
+			taken[t.cell] = true
+	for c in IsleDecor.taken_tiles():
+		taken[c] = true
+	supplies.wash_up(director.rng, taken)
+	_say("Dawn %d: wreckage washed up. Go get it!" % (night + 1))
+
+
+func _on_picked_up(p: Pickup) -> void:
+	_say("Charlie picked up " + p.label().trim_prefix("+"))
+	supplies.take(p, stock)
+
+
+## WASD walks Charlie as you see the screen; the view follows when he nears its edge.
+## E mends the nearest damaged Spike Barricade (1 Scrap for 60 HP).
+func _charlie_keys(delta: float) -> void:
+	if lose_screen.visible or Input.is_key_pressed(KEY_CTRL):
+		charlie.walk(Vector2.ZERO, delta)
+		return
+	var v := Vector2(
+			float(Input.is_physical_key_pressed(KEY_D)) - float(Input.is_physical_key_pressed(KEY_A)),
+			float(Input.is_physical_key_pressed(KEY_S)) - float(Input.is_physical_key_pressed(KEY_W)))
+	charlie.walk(v, delta)
+	charlie.gather(supplies.pickups)
+	if charlie.walking:
+		_keep_in_view(charlie.global_position)
+
+
+func _mend() -> void:
+	var b := charlie.barricade_to_mend(builder.towers)
+	if b == null:
+		_say("Nothing to mend here: walk Charlie up to a damaged Spike Barricade")
+		return
+	if not stock.pay(Charlie.MEND_COST):
+		_say("Mending takes 1 Scrap")
+		return
+	b.mend(Charlie.MEND_HP)
+	_say("Charlie nails the barricade back together (%d / %d)" % [b.hp, b.max_hp])
+
+
+## Pans just enough to keep a world point inside the middle of the view.
+func _keep_in_view(world: Vector2) -> void:
+	var vs := get_viewport_rect().size
+	var half := vs / 2.0 / cam.zoom.x
+	var inner := half * 0.55
+	var d := world - cam.position
+	var push := Vector2(
+			signf(d.x) * maxf(absf(d.x) - inner.x, 0.0), signf(d.y) * maxf(absf(d.y) - inner.y, 0.0))
+	if push != Vector2.ZERO:
+		pan_by(push)
 
 
 func _say(text: String) -> void:
@@ -352,6 +416,7 @@ func _on_lost(night: int) -> void:
 func _process(delta: float) -> void:
 	_handle_brush(delta)
 	_pan_keys(delta)
+	_charlie_keys(delta)
 	var running := not paused and director.state != NightDirector.State.LOST
 	if running:
 		_accum += delta * speed
@@ -447,11 +512,13 @@ func _unhandled_input(event: InputEvent) -> void:
 			brush_radius = minf(brush_radius + 0.5, 4.0)
 		KEY_BRACKETLEFT:
 			brush_radius = maxf(brush_radius - 0.5, 0.0)
-		KEY_W:
+		KEY_E:
+			_mend()
+		KEY_F6:
 			fog.wind_index = posmod(fog.wind_index + (-1 if event.shift_pressed else 1), 8)
-		KEY_S:
+		KEY_F7:
 			fog.wind_strength = (fog.wind_strength + 1) % 4
-		KEY_L:
+		KEY_F8:
 			keeper_light_on = not keeper_light_on
 			fog.lights[_keeper_light_index]["rate"] = KEEPER_LIGHT_RATE if keeper_light_on else 0.0
 		KEY_SPACE:
@@ -592,6 +659,8 @@ func _update_hud() -> void:
 		notice if _notice_time > 0.0 else "",
 		"",
 		"Enter       start night / try again",
+		"W A S D     walk Charlie (picks things up)",
+		"E           mend a barricade (1 Scrap)",
 		"B or 1      build a Lantern Post",
 		"2  3        build Fog Bellows / Barricade",
 		"Click / U   pick a tower / upgrade it",
@@ -600,7 +669,7 @@ func _update_hud() -> void:
 		"Right drag, arrows   pan",
 		"Ctrl+mouse  paint fog    [ ]  brush",
 		"Shift+click debug zap",
-		"W  S  L     wind / strength / light",
+		"F6 F7 F8    wind / strength / light",
 		"Space N T   pause / step / speed",
 		"R  C  F     reset / clear / fill fog",
 		"F3, Tab     fog numbers and lanes",
@@ -630,6 +699,8 @@ func _read_cmdline() -> void:
 		elif a.begins_with("--look="):  # centre the camera on a grid point, e.g. --look=13,17
 			var p := a.trim_prefix("--look=").split(",")
 			cam.position = MAP_ORIGIN + isle.grid_to_local(Vector2(float(p[0]), float(p[1])))
+		elif a == "--washup":  # dawn wreckage on the shores, for previews
+			_on_dawn(0)
 		elif a == "--rich":
 			stock.have.planks = 40
 			stock.have.glow_dust = 10

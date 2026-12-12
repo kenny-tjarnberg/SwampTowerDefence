@@ -80,3 +80,5 @@ code, so the pulse is this art, only scaled, faded and swapped.
 
 | ui/planks, glow_dust, scrap, slot | SwampGame art/ui/pack/ (copied unchanged) |
 | ui/bog_gas.png | SwampGame art/props/raft/jar_wisp.png (copied unchanged) |
+| charlie/base.png, charlie/staff_lantern.png | SwampGame art/characters/charlie/ (copied unchanged; shown at 1/4) |
+| pickups/drift_planks, drift_scrap, jar_fireflies, jar_wisp | SwampGame art/props/raft/ (copied unchanged) |

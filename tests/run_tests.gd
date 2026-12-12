@@ -34,6 +34,7 @@ func _initialize() -> void:
 	_test_towers()
 	_test_decor()
 	_test_bellows_and_barricade()
+	_test_charlie()
 	_test_iso()
 	# smoke test: the real scene runs for a few frames
 	_scene = load("res://scenes/main.tscn").instantiate()
@@ -589,4 +590,80 @@ func _test_bellows_and_barricade() -> void:
 	_check(s.current_tile().y < 18, "then the walker goes on over the bridge")
 	b.clear()
 	fx.free()
+	_free_world(w)
+
+
+func _test_charlie() -> void:
+	var w := _world()
+	var isle: IsleMap = w.isle
+	var fog: FogGrid = w.fog
+	var layer := Node2D.new()
+	root.add_child(layer)
+	var ch := Charlie.new()
+	layer.add_child(ch)
+	ch.setup(isle, fog, Vector2(14.5, 12.5))
+	_check(ch.light_index >= 0 and fog.lights[ch.light_index].pos == ch.gpos, "Charlie carries a lantern light")
+	# walking: screen right is grid (+x, -y); he stays on land
+	var start := ch.gpos
+	for i in 30:
+		ch.walk(Vector2.RIGHT, 0.05)
+	var moved := ch.gpos - start
+	_check(moved.x > 0.5 and moved.y < -0.5 and fog.lights[ch.light_index].pos == ch.gpos,
+			"D walks Charlie right on screen, and his light goes with him")
+	ch.gpos = Vector2(14.5, 12.5)
+	for i in 400:
+		ch.walk(Vector2.UP, 0.05)
+	_check(ch.can_stand(ch.gpos), "Charlie never walks into the water")
+	# his lantern clears fog where he stands
+	ch.gpos = Vector2(14.5, 12.5)
+	ch.walk(Vector2.ZERO, 0.01)
+	fog.fill(3.0)
+	for i in 40:
+		fog.step(0.1)
+	_check(fog.get_fog(Vector2i(14, 12)) < 1.0, "his lantern burns the fog off around him")
+	fog.fill(0.0)
+	# supplies: wreckage washes up on shore tiles, he picks it up by walking over it
+	var stock := Stock.new()
+	var sup := Supplies.new(isle, layer)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	var made := sup.wash_up(rng)
+	var totals := {"planks": 0, "glow_dust": 0, "bog_gas": 0, "scrap": 0}
+	var on_shore := true
+	for p in made:
+		totals[p.kind] += p.amount
+		var c := Vector2i(floor(p.gpos.x), floor(p.gpos.y))
+		on_shore = on_shore and isle.shore_mask(c) != 0 and ch.can_stand(p.gpos)
+	_check(totals.planks == 6 and totals.glow_dust == 2 and totals.bog_gas == 2 and totals.scrap >= 2,
+			"dawn washes up 6 Planks, 2 Glow Dust, 2 Bog Gas and some Scrap")
+	_check(on_shore, "wreckage lies on shore tiles Charlie can reach")
+	_check(stock.have.planks == Stock.START.planks, "nothing lands in the stock by itself")
+	var p0: Pickup = made[0]
+	ch.picked_up.connect(func(p: Pickup) -> void: sup.take(p, stock))
+	ch.gpos = p0.gpos + Vector2(2, 0)
+	_check(ch.gather(sup.pickups) == 0, "too far away: nothing picked up")
+	ch.gpos = p0.gpos + Vector2(0.3, 0)
+	_check(ch.gather(sup.pickups) >= 1 and stock.have.planks == Stock.START.planks + 2,
+			"walking over a pile of planks puts them in the stock")
+	# drops from the drowned, moved onto land when they fall in the water
+	var drops := 0
+	for i in 200:
+		if sup.drop_from(EnemyTypes.Kind.BLOATED_SAILOR, Vector2(15.5, 13.5), rng) != null:
+			drops += 1
+	_check(drops > 40 and drops < 120, "a put-down sailor drops Scrap now and then (%d of 200)" % drops)
+	var wet := sup.nearest_land(Vector2(8.5, 12.5))
+	_check(wet.x >= 0.0 and ch.can_stand(wet), "a drop in the water lands on the nearest shore")
+	# mending a barricade
+	var lanes: LanePaths = w.lanes
+	stock.have.scrap = 1
+	var b := TowerBuilder.new(isle, fog, stock, w.director, layer, lanes)
+	var bar: Barricade = b.build(Vector2i(13, 17), TowerTypes.Kind.SPIKE_BARRICADE)
+	bar.hit(150.0)
+	ch.gpos = Vector2(13.5, 16.2)
+	_check(ch.barricade_to_mend(b.towers) == bar, "Charlie can reach a damaged barricade next to him")
+	bar.mend(Charlie.MEND_HP)
+	_check(is_equal_approx(bar.hp, 110.0), "mending puts back 60 HP")
+	b.clear()
+	sup.clear()
+	layer.free()
 	_free_world(w)

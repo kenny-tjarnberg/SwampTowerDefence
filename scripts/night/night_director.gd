@@ -10,6 +10,8 @@ extends Node2D
 signal night_started(night: int)
 signal night_cleared(night: int)
 signal lost(night: int)
+## A drowned was put down (for its drop): its kind and where it fell, in tiles.
+signal enemy_died(kind: int, at: Vector2)
 
 enum State { DUSK, NIGHT, LOST }
 
@@ -165,6 +167,7 @@ func _on_reached_goal(e: Enemy) -> void:
 
 func _on_died(e: Enemy) -> void:
 	kills += 1
+	enemy_died.emit(e.kind, e.gpos)
 	e.queue_free()
 
 

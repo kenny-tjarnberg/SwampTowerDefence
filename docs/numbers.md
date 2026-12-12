@@ -68,3 +68,13 @@ Not yet: thick-fog drowned hitting each other (doc), swimmers (Gar Swimmer comes
 | Spike Barricade cost / HP | 4 Planks, 200 HP | doc |
 | Spike Barricade placement | on a walking lane (ground, beach, mud or bridge), lit | pick |
 | Bashing | Bloated Sailor 12 HP/s, Bone Crab 6 HP/s | pick |
+
+## Milestone 4: Charlie
+
+| Thing | Number | Source |
+|---|---|---|
+| Charlie's speed | 2.4 tiles/s | pick |
+| His lantern | clears fog in a 1.8-tile circle | pick |
+| Dawn wreckage | 3 piles of 2 Planks, 2 Glow Dust jars, 2 Bog Gas jars, 2-4 Scrap, on shore tiles | doc totals, piles are a pick |
+| Drops at night | Bloated Sailor 40% 1 Scrap, Bone Crab 30% 1 Glow Dust | pick |
+| Mending | E next to a Spike Barricade: 1 Scrap for 60 HP | doc says Scrap; amount is a pick |
