@@ -406,6 +406,10 @@ func _test_night_plan() -> void:
 	var plan := d.plan_night(1)
 	_check(plan.size() == 12, "night 1 brings 8 + 4 = 12 drowned")
 	_check(d.plan_night(4).size() == 24, "night 4 brings 8 + 16 = 24 drowned")
+	var caps := func(p: Array) -> int: return p.filter(func(x: Dictionary) -> bool: return x.kind == EnemyTypes.Kind.BLOATED_CAPTAIN).size()
+	_check(caps.call(d.plan_night(5)) == 1 and caps.call(d.plan_night(10)) == 1 and caps.call(d.plan_night(4)) == 0,
+			"the Bloated Captain ends nights 5 and 10, and only those")
+	_check(d.plan_night(5).back().kind == EnemyTypes.Kind.BLOATED_CAPTAIN, "the Captain comes last")
 	var waves := {}
 	var crabs := 0
 	for p in plan:

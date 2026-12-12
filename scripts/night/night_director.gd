@@ -96,6 +96,8 @@ func plan_night(n: int) -> Array:
 		_shuffle(kinds)
 		for k in kinds:
 			plan.append({"kind": k, "wave": w + 1})
+		if w == WAVES_PER_NIGHT - 1 and is_boss_night(n):
+			plan.append({"kind": EnemyTypes.Kind.BLOATED_CAPTAIN, "wave": w + 1})
 	return plan
 
 
@@ -145,7 +147,8 @@ func spawn(kind: int, at: Vector2i = Vector2i(-1, -1)) -> Enemy:
 		at = tiles[rng.randi_range(0, tiles.size() - 1)]
 	var e := Enemy.new()
 	add_child(e)
-	e.setup(kind, at, lanes, fog, hp_multiplier(night), rng)
+	var boss_extra := 1.5 if kind == EnemyTypes.Kind.BLOATED_CAPTAIN and night >= 10 else 1.0
+	e.setup(kind, at, lanes, fog, hp_multiplier(night) * boss_extra, rng)
 	e.reached_goal.connect(_on_reached_goal)
 	e.died.connect(_on_died)
 	return e
@@ -164,6 +167,8 @@ func zap(at_tiles: Vector2, radius: float, damage: float) -> int:
 func _on_reached_goal(e: Enemy) -> void:
 	escaped += 1
 	cabin.snuff_nearest(e.tile)
+	if e.kind == EnemyTypes.Kind.BLOATED_CAPTAIN:
+		cabin.snuff_nearest(e.tile)  # the Captain puts out two windows
 	e.queue_free()
 
 
@@ -183,3 +188,11 @@ func _on_all_out() -> void:
 ## Tonight's drowned still to come or still on the isle.
 func remaining() -> int:
 	return _queue.size() + enemies().size()
+
+
+## Nights 5 and 10 end with the Bloated Captain (doc: a mini-boss on night 5, the
+## boss on night 10). On night 10 it comes with half as much HP again.
+const BOSS_NIGHTS := [5, 10]
+
+static func is_boss_night(n: int) -> bool:
+	return n in BOSS_NIGHTS

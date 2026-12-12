@@ -2,7 +2,7 @@ class_name EnemyTypes
 extends RefCounted
 ## Stats for each kind of drowned. Numbers from the design doc's first-pass table.
 
-enum Kind { BLOATED_SAILOR, BONE_CRAB }
+enum Kind { BLOATED_SAILOR, BONE_CRAB, BLOATED_CAPTAIN }
 
 const STATS := {
 	Kind.BLOATED_SAILOR: {
@@ -22,6 +22,18 @@ const STATS := {
 		"radius": 9.0,
 		"bash": 6.0,
 		"color": Color("d9d2bb"),
+	},
+	## The boss of nights 5 and 10 (owner: "just make the boss a really big version of
+	## the first enemy for now"): the Bloated Sailor's own art at twice the size,
+	## slow and very hard to put down. Numbers are picks.
+	Kind.BLOATED_CAPTAIN: {
+		"name": "The Bloated Captain",
+		"hp": 700.0,
+		"speed": 0.45,
+		"route": LanePaths.Route.WALK,
+		"radius": 30.0,
+		"bash": 50.0,
+		"color": Color("6f7c60"),
 	},
 }
 

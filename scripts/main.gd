@@ -442,6 +442,15 @@ func _process(delta: float) -> void:
 	_update_bottom_bar()
 	tide_panel.show_state(director.night, director.state, director.wave, NightDirector.WAVES_PER_NIGHT,
 			director.remaining(), director.night_total, cabin.lit, get_process_delta_time())
+	var boss_text := ""
+	var boss_hp := 0.0
+	for e in director.enemies():
+		if e.kind == EnemyTypes.Kind.BLOATED_CAPTAIN and not e.done:
+			boss_text = "THE BLOATED CAPTAIN"
+			boss_hp = e.hp / e.max_hp
+	if boss_text == "" and NightDirector.is_boss_night(director.night) and director.state != NightDirector.State.LOST:
+		boss_text = "The Bloated Captain comes at the end of tonight"
+	tide_panel.show_boss(boss_text, boss_hp)
 	if _shot_path != "":
 		_shot_time -= delta
 		if _shot_time <= 0.0:
@@ -715,6 +724,12 @@ func _read_cmdline() -> void:
 			cam.position = MAP_ORIGIN + isle.grid_to_local(Vector2(float(p[0]), float(p[1])))
 		elif a == "--washup":  # dawn wreckage on the shores, for previews
 			_on_dawn(0)
+		elif a == "--boss":  # a preview with the Captain on the isle
+			(func() -> void:
+				director.night = 5
+				director.state = NightDirector.State.NIGHT
+				var cap := director.spawn(EnemyTypes.Kind.BLOATED_CAPTAIN, Vector2i(26, 10))
+				cap.hp *= 0.7).call_deferred()
 		elif a == "--dawn":  # previews of the run screens (nothing is saved)
 			(func() -> void: lose_screen.show_dawn(2, Lore.TIDE_NIGHTS, Relics.offer(director.rng, []), ["cracked_lens"])).call_deferred()
 		elif a == "--tide-end":

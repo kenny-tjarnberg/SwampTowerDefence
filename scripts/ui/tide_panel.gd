@@ -21,6 +21,8 @@ var _status: Label
 var _bar: ProgressBar
 var _bar_text: Label
 var _windows: HBoxContainer
+var _boss: Label
+var _boss_bar: ProgressBar
 var _t := 0.0
 
 
@@ -57,6 +59,14 @@ func _init(tide_nights: int) -> void:
 	_bar.add_theme_stylebox_override("fill", _flat(Color(0.62, 0.78, 0.70), 3))
 	bar_row.add_child(_bar)
 	_bar_text = _label(bar_row, "", 12, DIM)
+	_boss = _label(box, "", 14, Color("e28a6a"))
+	_boss_bar = ProgressBar.new()
+	_boss_bar.show_percentage = false
+	_boss_bar.custom_minimum_size = Vector2(236, 8)
+	_boss_bar.add_theme_stylebox_override("background", _flat(AHEAD, 3))
+	_boss_bar.add_theme_stylebox_override("fill", _flat(Color(0.80, 0.38, 0.28), 3))
+	box.add_child(_boss_bar)
+	show_boss("", 0.0)
 	var wrow := HBoxContainer.new()
 	wrow.add_theme_constant_override("separation", 6)
 	box.add_child(wrow)
@@ -126,3 +136,11 @@ func show_state(night: int, state: int, wave: int, waves: int, left: int, total:
 		var p: Panel = _windows.get_child(i)
 		p.add_theme_stylebox_override("panel", _flat(Color(1.0, 0.78, 0.42) if lit[i] else DARK, 7,
 				Color(0.55, 0.46, 0.28)))
+
+
+## The boss's own bar while it is on the isle ("" hides it); a warning at dusk before.
+func show_boss(text: String, hp_frac: float) -> void:
+	_boss.visible = text != ""
+	_boss.text = text
+	_boss_bar.visible = hp_frac > 0.0
+	_boss_bar.value = hp_frac * 100.0
