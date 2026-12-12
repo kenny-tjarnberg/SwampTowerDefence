@@ -11,7 +11,7 @@ extends Node2D
 ##   fish       now and then a fish jumps out of the water and splashes back
 ##   drift      duckweed and leaves float on the wind over the water
 ##   frogs      frogs sit on the banks croaking; one jumps into the water with a plop
-##              when Charlie or a drowned comes close, and another climbs out later
+##              when a drowned comes close, and another climbs out later
 ##   fireflies  little amber sparks wander over the reeds, blinking, each with a tiny glow
 ##   heron      once in a while a heron flies over, high above the fog
 ## Put this node at the map's origin, between the isle and the standing things.

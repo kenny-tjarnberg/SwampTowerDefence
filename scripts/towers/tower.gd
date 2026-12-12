@@ -64,7 +64,7 @@ func set_stage(s: int) -> void:
 	_sprite.scale = Vector2(k, k)
 	# bottom middle of the art on the tile's front corner, i.e. FOOT_TO_CENTRE below the centre
 	_sprite.offset = Vector2(-size.x / 2.0, -size.y + FOOT_TO_CENTRE)
-	fog.lights[_light]["radius"] = stats.burn
+	fog.lights[_light]["radius"] = stats.burn * Mods.post_burn
 	# the warm glow sits at the lamp, near the top of the post; the Burner burns hotter
 	_glow.position = Vector2(0, FOOT_TO_CENTRE - stats.height * 0.82)
 	_glow.texture_scale = GLOW_RADIUS * (1.0 + 0.12 * stats.burn) * 2.0 / 128.0

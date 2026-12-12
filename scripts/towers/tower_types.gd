@@ -7,21 +7,17 @@ enum Kind { LANTERN_POST, FOG_BELLOWS, SPIKE_BARRICADE }
 const KIND_NAMES := {
 	Kind.LANTERN_POST: "Lantern Post", Kind.FOG_BELLOWS: "Fog Bellows", Kind.SPIKE_BARRICADE: "Spike Barricade",
 }
+## Glow Dust to build each (picks).
 const COSTS := {
-	Kind.LANTERN_POST: {"planks": 3, "glow_dust": 1},
-	Kind.FOG_BELLOWS: {"planks": 4},
-	Kind.SPIKE_BARRICADE: {"planks": 4},
-}
-const COST_TEXT := {
-	Kind.LANTERN_POST: "3 Planks, 1 Glow Dust",
-	Kind.FOG_BELLOWS: "4 Planks, then 1 Bog Gas a night",
-	Kind.SPIKE_BARRICADE: "4 Planks",
+	Kind.LANTERN_POST: 4,
+	Kind.FOG_BELLOWS: 4,
+	Kind.SPIKE_BARRICADE: 3,
 }
 
-## Fog Bellows (doc: 4 Planks + 1 Bog Gas a night, +2 fog along 6 tiles of a lane).
+## Fog Bellows (doc: +2 fog along 6 tiles of a lane).
 ## Squeezes every `every` s (pick); must stand within `near` tiles of a walking lane (pick).
-const BELLOWS := {"fog": 2.0, "every": 12.0, "lane_len": 6, "near": 2.0, "gas_per_night": 1}
-## Spike Barricade (doc: 4 Planks, 200 HP, blocks the beach lane).
+const BELLOWS := {"fog": 2.0, "every": 12.0, "lane_len": 6, "near": 2.0}
+## Spike Barricade (doc: 200 HP, blocks the beach lane).
 const BARRICADE := {"hp": 200.0}
 
 ## Lantern Post stages: 1, 2, 3, then tier 4 down one of two paths.
@@ -30,9 +26,8 @@ enum Stage { T1, T2, T3, LENS, BURNER }
 ## Light towers lose range in fog and can't fire into Thick fog (design doc fog table).
 const FOG_RANGE := [1.0, 0.8, 0.5, 0.5]
 
-const LANTERN_COST := {"planks": 3, "glow_dust": 1}  # = COSTS[Kind.LANTERN_POST]
-## Scrap to reach each stage (doc: upgrades 2 / 4 / 6 Scrap).
-const UPGRADE_SCRAP := {Stage.T2: 2, Stage.T3: 4, Stage.LENS: 6, Stage.BURNER: 6}
+## Glow Dust to reach each stage (picks; the doc's 2 / 4 / 6 Scrap, now in Glow Dust).
+const UPGRADE_COST := {Stage.T2: 4, Stage.T3: 6, Stage.LENS: 9, Stage.BURNER: 9}
 
 ## Per stage: range in tiles, damage per pulse, seconds between pulses, fog it burns
 ## around itself (tiles), height on screen in px (owner: Charlie-sized up to a bit
@@ -69,3 +64,16 @@ const STAGE_NAMES := {
 	Stage.T1: "Lantern Post", Stage.T2: "Lantern Post II", Stage.T3: "Lantern Post III",
 	Stage.LENS: "Lighthouse Lens", Stage.BURNER: "Burner Lantern",
 }
+
+
+## What it costs to build, after this Tide's relics.
+static func cost(kind: int) -> int:
+	var c: int = COSTS[kind]
+	if kind == Kind.LANTERN_POST:
+		c -= Mods.post_discount
+	return maxi(1, c)
+
+
+## What it costs to reach `stage`, after this Tide's Lore.
+static func upgrade_cost(stage: int) -> int:
+	return maxi(1, int(UPGRADE_COST[stage]) - Mods.upgrade_discount)

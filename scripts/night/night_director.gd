@@ -18,8 +18,8 @@ enum State { DUSK, NIGHT, LOST }
 const WAVES_PER_NIGHT := 3
 ## Share of each night's drowned in waves 1, 2 and 3 (prototype pick: waves grow).
 const WAVE_SHARES: Array[float] = [0.25, 0.35, 0.40]
-const SPAWN_GAP := 1.0      # seconds between drowned in a wave (prototype pick)
-const WAVE_GAP := 7.0       # seconds from a wave's last spawn to the next wave (prototype pick)
+const SPAWN_GAP := 0.7      # seconds between drowned in a wave (prototype pick)
+const WAVE_GAP := 5.0       # seconds from a wave's last spawn to the next wave (prototype pick)
 
 var lanes: LanePaths
 var fog: FogGrid
@@ -33,6 +33,7 @@ var kills := 0
 var escaped := 0            # reached the cabin
 var _queue: Array = []      # [{ "kind": int, "wave": int }] still to spawn tonight
 var night_total := 0         # drowned planned for tonight
+var shutters := 0           # drowned the cabin turns away tonight (Lore: Thick Shutters)
 var _spawn_timer := 0.0
 
 
@@ -69,11 +70,11 @@ func enemies() -> Array[Enemy]:
 
 
 static func enemies_in_night(n: int) -> int:
-	return 8 + 4 * n   # doc: 6 + 3n; raised (owner: "there is no danger at all even in the first round")
+	return 6 + 6 * n   # doc: 6 + 3n; raised twice (owner: "there is no danger at all", then "you get charged")
 
 
 static func hp_multiplier(n: int) -> float:
-	return 1.0 + 0.15 * n   # doc: 0.12; raised with the night size
+	return 1.0 + 0.3 * n + 0.12 * n * n   # doc: 0.12 a night; steeper, so a Tide is only held with the Lore behind it
 
 
 ## Share of Bone Crabs among a night's drowned (prototype pick: more crabs later).
@@ -114,6 +115,7 @@ func start_night() -> void:
 		return
 	_queue = plan_night(night)
 	night_total = _queue.size()
+	shutters = Mods.shutters
 	wave = 1
 	_spawn_timer = 0.0
 	state = State.NIGHT
@@ -172,6 +174,10 @@ func zap(at_tiles: Vector2, radius: float, damage: float) -> int:
 
 func _on_reached_goal(e: Enemy) -> void:
 	escaped += 1
+	if shutters > 0 and e.kind != EnemyTypes.Kind.BLOATED_CAPTAIN:
+		shutters -= 1   # the shutters hold: no window lost
+		e.queue_free()
+		return
 	cabin.snuff_nearest(e.tile)
 	if e.kind == EnemyTypes.Kind.BLOATED_CAPTAIN:
 		cabin.snuff_nearest(e.tile)  # the Captain puts out two windows

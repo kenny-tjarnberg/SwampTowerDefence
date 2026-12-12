@@ -52,7 +52,7 @@ func tick(_delta: float, _enemies: Array[Enemy]) -> void:
 	pass
 
 
-## Charlie nails it back together.
+## Patches it back up (by hp).
 func mend(amount: float) -> void:
 	if done:
 		return

@@ -19,12 +19,13 @@ var _end: Control
 var _lore: Control
 var _dawn_title: Label
 var _dawn_sub: Label
+var _dawn_hint: Label
 var _cards: HBoxContainer
 var _owned: Label
 var _end_title: Label
 var _end_lines: Label
 var _lore_marks: Label
-var _steps: VBoxContainer
+var _steps: HBoxContainer
 
 
 func _init(p_lore: Lore) -> void:
@@ -38,7 +39,7 @@ func _init(p_lore: Lore) -> void:
 	_dawn = _panel()
 	_dawn_title = _label(_dawn, "", 34, GOLD)
 	_dawn_sub = _label(_dawn, "", 17, DIM)
-	_label(_dawn, "Something was dug out of the wreckage. Take one; it lasts this Tide.", 16, INK)
+	_dawn_hint = _label(_dawn, "Something washed up at dawn. Take one; it lasts this Tide.", 16, INK)
 	_cards = HBoxContainer.new()
 	_cards.alignment = BoxContainer.ALIGNMENT_CENTER
 	_cards.add_theme_constant_override("separation", 14)
@@ -54,11 +55,12 @@ func _init(p_lore: Lore) -> void:
 	row.add_child(_button("Keeper's Lore", 20, show_lore))
 	row.add_child(_button("New Tide  (Enter)", 20, func() -> void: new_tide.emit()))
 	_lore = _panel()
-	_label(_lore, "The Keeper's Lore", 34, GOLD)
-	_label(_lore, "Every Tide teaches the Keeper something. Marks spent here stay for good.", 16, DIM)
+	_label(_lore, "The Keeper's Lore", 28, GOLD)
+	_label(_lore, "Marks spent here stay for good. Each step opens the one under it.", 16, DIM)
 	_lore_marks = _label(_lore, "", 22, GOLD)
-	_steps = VBoxContainer.new()
-	_steps.add_theme_constant_override("separation", 8)
+	_steps = HBoxContainer.new()   # the tree: one column per branch, top step first
+	_steps.alignment = BoxContainer.ALIGNMENT_CENTER
+	_steps.add_theme_constant_override("separation", 18)
 	_lore.get_child(0).add_child(_steps)
 	var go := _button("Start the new Tide  (Enter)", 20, func() -> void: new_tide.emit())
 	go.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -71,8 +73,8 @@ func _panel() -> Control:
 	centre.visible = false
 	add_child(centre)
 	var box := VBoxContainer.new()
-	box.custom_minimum_size = Vector2(640, 0)
-	box.add_theme_constant_override("separation", 14)
+	box.custom_minimum_size = Vector2(760, 0)
+	box.add_theme_constant_override("separation", 10)
 	centre.add_child(box)
 	return centre
 
@@ -101,7 +103,7 @@ func _button(text: String, size: int, cb: Callable) -> Button:
 		s.border_color = Color(0.55, 0.46, 0.28) if state != "disabled" else Color(0.2, 0.2, 0.18)
 		s.set_border_width_all(1)
 		s.set_corner_radius_all(5)
-		s.set_content_margin_all(12)
+		s.set_content_margin_all(8)
 		b.add_theme_stylebox_override(state, s)
 	b.pressed.connect(cb)
 	return b
@@ -119,9 +121,11 @@ func hide_all() -> void:
 
 ## Dawn after night `night` was held: three relic cards.
 func show_dawn(night: int, tide_nights: int, choices: Array, owned: Array) -> void:
-	_dawn_title.text = "Dawn %d  ·  the night is held" % night
+	_dawn_title.text = "Dawn %d  ·  the night is held" % night if night > 0 else "A new Tide"
 	_dawn_sub.text = "Night %d of %d done%s" % [night, tide_nights,
-			"  ·  only the last night left" if night == tide_nights - 1 else ""]
+			"  ·  only the last night left" if night == tide_nights - 1 else ""] if night > 0 \
+			else "Take one thing into the bog with you. It lasts this Tide."
+	_dawn_hint.visible = night > 0
 	for c in _cards.get_children():
 		c.queue_free()
 	for id in choices:
@@ -142,6 +146,10 @@ func show_dawn(night: int, tide_nights: int, choices: Array, owned: Array) -> vo
 ## The Tide is over. `pay` is Lore.pay()'s result, already added to the Marks.
 func show_end(won: bool, night: int, kills: int, pay: Dictionary) -> void:
 	_end_title.text = "The Tide is held!" if won else "The bog takes the isle"
+	var can := 0
+	for s in Lore.STEPS:
+		if lore.can_buy(s.id):
+			can += 1
 	var lines: Array[String] = []
 	lines.append(("All %d nights held." % night) if won else ("The last window went dark on night %d." % night))
 	lines.append("Drowned put down: %d" % kills)
@@ -151,6 +159,9 @@ func show_end(won: bool, night: int, kills: int, pay: Dictionary) -> void:
 	lines.append("Total  +%d   ·   you now have %d" % [pay.marks, lore.marks])
 	lines.append("")
 	lines.append("Best night so far: %d   ·   Tides played: %d" % [lore.best_night, lore.tides])
+	if can > 0:
+		lines.append("")
+		lines.append("You can learn %d new Lore step%s now." % [can, "" if can == 1 else "s"])
 	_end_lines.text = "\n".join(lines)
 	_only(_end)
 
@@ -159,30 +170,44 @@ func show_lore() -> void:
 	_lore_marks.text = "Keeper's Marks: %d" % lore.marks
 	for c in _steps.get_children():
 		c.queue_free()
-	for s in Lore.STEPS:
-		var id: String = s.id
-		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 12)
-		var l := Label.new()
-		l.text = "%s\n%s" % [s.name, s.text]
-		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		l.add_theme_font_size_override("font_size", 15)
-		l.add_theme_color_override("font_color", INK if not lore.bought.has(id) else DIM)
-		row.add_child(l)
-		var b: Button
-		if lore.bought.has(id):
-			b = _button("Learned", 15, func() -> void: pass)
-			b.disabled = true
-		else:
-			b = _button("Learn  (%d Marks)" % s.cost, 15, func() -> void:
+	for branch in Lore.BRANCHES.size():
+		var col := VBoxContainer.new()
+		col.add_theme_constant_override("separation", 6)
+		var head := Label.new()
+		head.text = Lore.BRANCHES[branch]
+		head.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		head.add_theme_font_size_override("font_size", 20)
+		head.add_theme_color_override("font_color", GOLD)
+		col.add_child(head)
+		for s in Lore.STEPS:
+			if s.branch != branch:
+				continue
+			var id: String = s.id
+			var state := "learned" if lore.bought.has(id) else ("open" if lore.unlocked(id) else "locked")
+			var tail: String = {"learned": "Learned", "open": "%d Marks" % s.cost, "locked": "%d Marks  ·  locked" % s.cost}[state]
+			var b := _button("%s\n%s\n%s" % [s.name, s.text, tail], 13, func() -> void:
 				if lore.buy(id):
 					lore.save()
 					show_lore())
-			b.disabled = not lore.can_buy(id)
-		b.custom_minimum_size = Vector2(170, 0)
-		row.add_child(b)
-		_steps.add_child(row)
+			b.custom_minimum_size = Vector2(240, 80)
+			b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			b.disabled = state == "locked" or not lore.can_buy(id)
+			if state == "learned":
+				b.add_theme_stylebox_override("disabled", _learned_box())
+				b.add_theme_color_override("font_disabled_color", GOLD)
+			col.add_child(b)
+		_steps.add_child(col)
 	_only(_lore)
+
+
+func _learned_box() -> StyleBox:
+	var s := StyleBoxFlat.new()
+	s.bg_color = Color(0.22, 0.19, 0.10)
+	s.border_color = GOLD
+	s.set_border_width_all(2)
+	s.set_corner_radius_all(5)
+	s.set_content_margin_all(8)
+	return s
 
 
 func showing_dawn() -> bool:

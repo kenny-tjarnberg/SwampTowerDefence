@@ -1,7 +1,7 @@
 class_name TowerBuilder
 extends RefCounted
 ## Builds, upgrades and runs the towers. The design doc's rule: build only on dry ground
-## that is lit (clear of fog), paying from the Stock. The Spike Barricade goes on a
+## that is lit (clear of fog), paying Glow Dust from the Stock. The Spike Barricade goes on a
 ## walking lane instead (it blocks it); the Fog Bellows must stand beside one.
 
 var isle: IsleMap
@@ -51,8 +51,8 @@ func why_not(cell: Vector2i, kind := TowerTypes.Kind.LANTERN_POST) -> String:
 		return "too foggy: build only on lit ground"
 	if kind == TowerTypes.Kind.FOG_BELLOWS and lane_for(cell).is_empty():
 		return "must stand beside a walking lane"
-	if not stock.can_pay(TowerTypes.COSTS[kind]):
-		return "not enough (%s)" % TowerTypes.COST_TEXT[kind]
+	if not stock.can_pay(TowerTypes.cost(kind)):
+		return "needs %d Glow Dust" % TowerTypes.cost(kind)
 	return ""
 
 
@@ -78,7 +78,7 @@ func lane_for(cell: Vector2i) -> Array[Vector2i]:
 func build(cell: Vector2i, kind := TowerTypes.Kind.LANTERN_POST) -> Node2D:
 	if why_not(cell, kind) != "":
 		return null
-	stock.pay(TowerTypes.COSTS[kind])
+	stock.pay(TowerTypes.cost(kind))
 	var tower: Node2D
 	match kind:
 		TowerTypes.Kind.LANTERN_POST:
@@ -101,18 +101,12 @@ func build(cell: Vector2i, kind := TowerTypes.Kind.LANTERN_POST) -> Node2D:
 	return tower
 
 
-## Each night every Fog Bellows burns 1 Bog Gas; one that can't is idle tonight.
-## Returns how many went idle.
-func start_night(night := 1) -> int:
-	var idle := 0
+## A new night: every Fog Bellows starts working, a moment after dark.
+func start_night() -> void:
 	for t in towers:
 		if t is FogBellows:
-			t.active = night <= Mods.free_gas_nights \
-					or stock.pay({"bog_gas": TowerTypes.BELLOWS.gas_per_night})
+			t.active = true
 			t.cooldown = 2.0
-			if not t.active:
-				idle += 1
-	return idle
 
 
 ## Why this tower can't go up a stage (`alt` takes the Burner fork at tier 3), or "".
@@ -122,9 +116,8 @@ func why_not_upgrade(tower: Node2D, alt := false) -> String:
 	var next := TowerTypes.next_stage(tower.stage, alt)
 	if next < 0:
 		return "fully upgraded"
-	var scrap: int = TowerTypes.UPGRADE_SCRAP[next]
-	if stock.have.scrap < scrap:
-		return "needs %d Scrap" % scrap
+	if not stock.can_pay(TowerTypes.upgrade_cost(next)):
+		return "needs %d Glow Dust" % TowerTypes.upgrade_cost(next)
 	return ""
 
 
@@ -132,7 +125,7 @@ func upgrade(tower: Node2D, alt := false) -> bool:
 	if why_not_upgrade(tower, alt) != "":
 		return false
 	var next := TowerTypes.next_stage(tower.stage, alt)
-	stock.pay({"scrap": TowerTypes.UPGRADE_SCRAP[next]})
+	stock.pay(TowerTypes.upgrade_cost(next))
 	tower.set_stage(next)
 	return true
 

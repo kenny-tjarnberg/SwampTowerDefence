@@ -38,7 +38,6 @@ func _initialize() -> void:
 	_test_towers()
 	_test_decor()
 	_test_bellows_and_barricade()
-	_test_charlie()
 	_test_iso()
 	# smoke test: the real scene runs for a few frames
 	_scene = load("res://scenes/main.tscn").instantiate()
@@ -49,7 +48,12 @@ func _process(_delta: float) -> bool:
 	_frames += 1
 	if _frames < 30:
 		return false
-	_check(_scene.fog.total() > 0.0, "main scene: demo fog is on the map")
+	_check(_scene.fog.total() == 0.0, "main scene: dusk is clear, to build in")
+	_scene.lose_screen.visible = false   # past the opening boon pick
+	_scene.director.start_night()
+	var seeded: float = _scene.fog.total()
+	_scene._feed_fog(1.0)
+	_check(seeded > 0.0 and _scene.fog.total() > seeded, "main scene: the night brings fog, and more keeps rolling in")
 	_check(Enemy.facing_for(Vector2(1, 0)) == Enemy.Facing.SE and Enemy.facing_for(Vector2(0, 1)) == Enemy.Facing.SW
 			and Enemy.facing_for(Vector2(-1, 0)) == Enemy.Facing.NW and Enemy.facing_for(Vector2(0, -1)) == Enemy.Facing.NE,
 			"sailor: faces the way it walks on screen")
@@ -345,15 +349,32 @@ func _test_south_shore() -> void:
 
 
 func _test_tide_loop() -> void:
-	# Keeper's Marks: 1 a night survived, +3 for holding the whole Tide
-	_check(Lore.pay(3, false).marks == 3 and Lore.pay(10, true).marks == 13, "a Tide pays 1 Mark a night, +3 for holding it")
+	# Keeper's Marks: the drowned put down, 3 a night survived, +15 for holding the Tide
+	_check(Lore.pay(0, false, 9).marks == 9, "a lost first night still pays for the drowned put down")
+	_check(Lore.pay(3, false, 20).marks == 29 and Lore.pay(10, true).marks == 45, "and 3 Marks a night survived, +15 for holding it")
 	var lore := Lore.new()
-	lore.marks = 3
-	_check(lore.buy("spare_planks") and lore.marks == 1, "learning a Lore step costs its Marks")
+	lore.marks = 10
+	_check(lore.buy("spare_planks") and lore.marks == 2, "learning a Lore step costs its Marks")
 	_check(not lore.buy("spare_planks") and not lore.buy("long_post"), "no step twice, none without the Marks")
+	lore.marks = 100
+	_check(not lore.can_buy("spare_wicks") and lore.can_buy("salt_wreck"), "each branch opens one step at a time")
+	_check(Lore.BRANCHES.size() == 3 and Lore.STEPS.size() == 12, "the tree has 3 branches of 4 steps")
 	Mods.reset()
 	lore.apply_bought()
-	_check(Mods.start_planks == 4, "a learned step changes the next Tide")
+	var s := Stock.new()
+	_check(s.dust == Stock.START + 4, "a learned step changes the next Tide")
+	# Thick Shutters: the cabin turns the first drowned of the night away
+	var sw := _world()
+	var sd: NightDirector = sw.director
+	Mods.reset()
+	Mods.shutters = 1
+	sd.start_night()
+	var lit_before := sd.cabin.lit_count()
+	for i in 2:
+		sd._on_reached_goal(sd.spawn(EnemyTypes.Kind.BONE_CRAB, Vector2i(12, 9)))
+	_check(sd.cabin.lit_count() == lit_before - 1, "Thick Shutters turn the first drowned away, not the second")
+	Mods.reset()
+	_free_world(sw)
 	# relics: three different ones, none already owned, each changing the Tide
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 5
@@ -364,6 +385,12 @@ func _test_tide_loop() -> void:
 	Mods.reset()
 	Relics.apply("cracked_lens")
 	_check(is_equal_approx(Mods.post_reach, 1.2), "the Cracked Lens adds 20% reach")
+	var sl := Stock.new()
+	Relics.apply("cheap_glass")
+	_check(TowerTypes.cost(TowerTypes.Kind.LANTERN_POST) == 3, "Cheap Glass makes Lantern Posts cheaper")
+	Mods.relic_choices = 4
+	_check(Relics.offer(rng, []).size() == 4, "Second Sight offers 4 relics")
+	sl = null
 	Relics.apply("mud_pump")
 	var crab := (w.director as NightDirector).spawn(EnemyTypes.Kind.BONE_CRAB, Vector2i(12, 9))
 	_check(is_equal_approx(crab.current_speed(), 1.3 * 0.9), "the Mud Pump slows the drowned 10%")
@@ -459,8 +486,8 @@ func _test_enemy_speeds() -> void:
 	_check(is_equal_approx(sailor.current_speed(), 0.85 * 0.9), "Haze slows the drowned by 10%")
 	var crab := d.spawn(EnemyTypes.Kind.BONE_CRAB, Vector2i(10, 8))
 	_check(is_equal_approx(crab.current_speed(), 1.3 * 0.75), "mud slows a Bone Crab by 25%")
-	_check(is_equal_approx(sailor.max_hp, 60.0 * 1.15) and is_equal_approx(crab.max_hp, 25.0 * 1.15),
-			"night 1 drowned have 15% more HP")
+	_check(is_equal_approx(sailor.max_hp, 60.0 * 1.42) and is_equal_approx(crab.max_hp, 25.0 * 1.42),
+			"night 1 drowned have 42% more HP")
 	_free_world(w)
 
 
@@ -475,8 +502,8 @@ func _test_night_plan() -> void:
 	var w := _world()
 	var d: NightDirector = w.director
 	var plan := d.plan_night(1)
-	_check(plan.size() == 12, "night 1 brings 8 + 4 = 12 drowned")
-	_check(d.plan_night(4).size() == 24, "night 4 brings 8 + 16 = 24 drowned")
+	_check(plan.size() == 12, "night 1 brings 6 + 6 = 12 drowned")
+	_check(d.plan_night(4).size() == 30, "night 4 brings 6 + 24 = 30 drowned")
 	var caps := func(p: Array) -> int: return p.filter(func(x: Dictionary) -> bool: return x.kind == EnemyTypes.Kind.BLOATED_CAPTAIN).size()
 	_check(caps.call(d.plan_night(5)) == 1 and caps.call(d.plan_night(10)) == 1 and caps.call(d.plan_night(4)) == 0,
 			"the Bloated Captain ends nights 5 and 10, and only those")
@@ -554,7 +581,7 @@ func _test_zap() -> void:
 	var d: NightDirector = w.director
 	var e := d.spawn(EnemyTypes.Kind.BONE_CRAB, Vector2i(9, 7))
 	d.zap(Vector2(9.5, 7.5), 0.7, 10.0)
-	_check(is_equal_approx(e.hp, 25.0 * 1.15 - 10.0), "the debug zap hurts the drowned under it")
+	_check(is_equal_approx(e.hp, 25.0 * 1.42 - 10.0), "the debug zap hurts the drowned under it")
 	d.zap(Vector2(9.5, 7.5), 0.7, 100.0)
 	_check(d.kills == 1, "the drowned die when their HP runs out")
 	_free_world(w)
@@ -602,8 +629,7 @@ func _test_towers() -> void:
 	_check(b.why_not(spot).begins_with("too foggy"), "no building in fog: only on lit ground")
 	fog.set_fog(spot, 0.0)
 	var t := b.build(spot)
-	_check(t != null and stock.have.planks == 9 and stock.have.glow_dust == 3,
-			"a Lantern Post costs 3 Planks and 1 Glow Dust")
+	_check(t != null and stock.dust == Stock.START - 4, "a Lantern Post costs 4 Glow Dust")
 	_check(b.why_not(spot) == "already taken", "one tower per tile")
 	_check(t.get_parent() == d and d.y_sort_enabled, "towers sort by depth with the drowned")
 	# the pulse hurts every drowned in reach at once, and nothing outside it
@@ -635,20 +661,26 @@ func _test_towers() -> void:
 	var before := fog.get_fog(spot)
 	fog.step(1.0)
 	_check(fog.get_fog(spot) < before, "a Lantern Post burns back the fog on its tile")
-	# upgrades cost Scrap and follow the tiers, forking at tier 3
-	_check(b.why_not_upgrade(t) == "needs 2 Scrap", "upgrades need Scrap")
-	stock.have.scrap = 12
-	_check(b.upgrade(t) and t.stage == TowerTypes.Stage.T2 and stock.have.scrap == 10, "tier 2 costs 2 Scrap")
+	# upgrades cost Glow Dust and follow the tiers, forking at tier 3
+	stock.dust = 0
+	_check(b.why_not_upgrade(t) == "needs 4 Glow Dust", "upgrades need Glow Dust")
+	stock.dust = 28
+	_check(b.upgrade(t) and t.stage == TowerTypes.Stage.T2 and stock.dust == 24, "tier 2 costs 4 Glow Dust")
 	_check(t.stats.damage > TowerTypes.LANTERN[TowerTypes.Stage.T1].damage, "tier 2 hits harder")
 	_check(b.upgrade(t) and t.stage == TowerTypes.Stage.T3 and t.stats.range > 3.0, "tier 3 reaches further")
-	_check(b.upgrade(t, true) and t.stage == TowerTypes.Stage.BURNER and stock.have.scrap == 0,
-			"tier 3 forks: Shift+U makes a Burner Lantern for 6 Scrap")
+	_check(b.upgrade(t, true) and t.stage == TowerTypes.Stage.BURNER and stock.dust == 9,
+			"tier 3 forks: Shift+U makes a Burner Lantern for 9 Glow Dust")
 	_check(fog.lights[-1].radius == 2.0, "the Burner burns the fog back further")
 	_check(b.why_not_upgrade(t) == "fully upgraded", "nothing past tier 4")
-	# dawn pays out
+	# the pay: Glow Dust for every drowned put down, and more at dawn
 	var rng := RandomNumberGenerator.new()
-	var scrap := stock.dawn(rng)
-	_check(stock.have.planks == 15 and scrap >= 1 and scrap <= 4, "dawn pays 6 Planks and 1-4 Scrap")
+	stock.dust = 0
+	var drops := 0
+	for i in 200:
+		drops += stock.kill(EnemyTypes.Kind.BONE_CRAB, rng)
+	_check(drops > 5 and drops < 40 and stock.dust == drops, "now and then a drowned put down drops Glow Dust")
+	_check(stock.kill(EnemyTypes.Kind.BLOATED_CAPTAIN, rng) == 6, "the Captain always drops a lot")
+	_check(stock.dawn() == Stock.DAWN_PAY and stock.dust == drops + 6 + Stock.DAWN_PAY, "dawn pays more")
 	b.clear()
 	pulses.free()
 	_free_world(w)
@@ -683,17 +715,18 @@ func _test_bellows_and_barricade() -> void:
 	var d: NightDirector = w.director
 	var lanes: LanePaths = w.lanes
 	var stock := Stock.new()
-	stock.have.planks = 40
+	stock.dust = 40
 	var fx := Node2D.new()
 	root.add_child(fx)
 	var b := TowerBuilder.new(w.isle, fog, stock, d, fx, lanes)
-	# Fog Bellows: beside a lane, 4 Planks, 1 Bog Gas a night, +2 fog on 6 lane tiles
+	# Fog Bellows: beside a lane, 4 Glow Dust, +2 fog on 6 lane tiles
 	_check(b.why_not(Vector2i(4, 3), TowerTypes.Kind.FOG_BELLOWS) != "", "Fog Bellows must stand beside a lane")
 	var bell_cell := Vector2i(27, 11)
 	_check(b.why_not(bell_cell, TowerTypes.Kind.FOG_BELLOWS) == "", "Fog Bellows can stand beside the east lane")
 	var bell: FogBellows = b.build(bell_cell, TowerTypes.Kind.FOG_BELLOWS)
-	_check(stock.have.planks == 36 and bell.lane_tiles.size() == 6, "Fog Bellows costs 4 Planks and covers 6 lane tiles")
-	_check(b.start_night() == 0 and bell.active and stock.have.bog_gas == 2, "each night it burns 1 Bog Gas")
+	_check(stock.dust == 36 and bell.lane_tiles.size() == 6, "Fog Bellows costs 4 Glow Dust and covers 6 lane tiles")
+	b.start_night()
+	_check(bell.active, "it works every night, for nothing more")
 	var before := 0.0
 	for c in bell.lane_tiles:
 		before += fog.get_fog(c)
@@ -702,14 +735,12 @@ func _test_bellows_and_barricade() -> void:
 	for c in bell.lane_tiles:
 		after += fog.get_fog(c)
 	_check(is_equal_approx(after - before, 12.0), "a squeeze adds 2 fog levels on each of its 6 lane tiles")
-	stock.have.bog_gas = 0
-	_check(b.start_night() == 1 and not bell.active, "with no Bog Gas it sits idle that night")
 	fog.fill(0.0)
 	# Spike Barricade: on the lane, 200 HP, walkers stop and bash it
 	_check(b.why_not(Vector2i(0, 0), TowerTypes.Kind.SPIKE_BARRICADE) != "", "no barricade on water")
 	var bridge := Vector2i(13, 17)
 	var bar: Barricade = b.build(bridge, TowerTypes.Kind.SPIKE_BARRICADE)
-	_check(bar != null and lanes.blockers.has(bridge) and stock.have.planks == 32, "a barricade on the south bridge costs 4 Planks")
+	_check(bar != null and lanes.blockers.has(bridge) and stock.dust == 33, "a barricade on the south bridge costs 3 Glow Dust")
 	d.state = NightDirector.State.NIGHT
 	var s := d.spawn(EnemyTypes.Kind.BLOATED_SAILOR, Vector2i(13, 19))
 	_run(d, 12.0)
@@ -724,98 +755,3 @@ func _test_bellows_and_barricade() -> void:
 	fx.free()
 	_free_world(w)
 
-
-func _test_charlie() -> void:
-	var w := _world()
-	var isle: IsleMap = w.isle
-	var fog: FogGrid = w.fog
-	var layer := Node2D.new()
-	root.add_child(layer)
-	var ch := Charlie.new()
-	layer.add_child(ch)
-	ch.setup(isle, fog, Vector2(14.5, 12.5))
-	_check(ch.light_index >= 0 and fog.lights[ch.light_index].pos == ch.gpos, "Charlie carries a lantern light")
-	# walking: screen right is grid (+x, -y); he stays on land
-	var start := ch.gpos
-	for i in 10:
-		ch.walk(Vector2.RIGHT, 0.05)
-	var moved := ch.gpos - start
-	_check(moved.x > 0.4 and moved.y < -0.4 and fog.lights[ch.light_index].pos == ch.gpos,
-			"D walks Charlie right on screen, and his light goes with him")
-	# the same speed on screen whichever way he walks (owner: up/down was faster)
-	var px := {}
-	for d in [Vector2.RIGHT, Vector2.UP]:
-		ch.gpos = Vector2(14.5, 12.5)
-		var a := Iso.to_screen(ch.gpos)
-		ch.walk(d, 0.1)
-		px[d] = Iso.to_screen(ch.gpos).distance_to(a)
-	_check(absf(px[Vector2.RIGHT] - px[Vector2.UP]) < 0.5, "Charlie walks as fast up and down as left and right")
-	ch.gpos = Vector2(14.5, 12.5)
-	for i in 400:
-		ch.walk(Vector2.UP, 0.05)
-	_check(ch.can_stand(ch.gpos), "Charlie never walks into the water")
-	# his lantern clears fog where he stands
-	ch.gpos = Vector2(14.5, 12.5)
-	ch.walk(Vector2.ZERO, 0.01)
-	fog.fill(3.0)
-	for i in 40:
-		fog.step(0.1)
-	_check(fog.get_fog(Vector2i(14, 12)) < 1.0, "his lantern burns the fog off around him")
-	fog.fill(0.0)
-	# a shove: thrown back away from the drowned, his lantern gutters, then comes back
-	ch.gpos = Vector2(14.5, 12.5)
-	ch.walk(Vector2.ZERO, 0.01)
-	_check(ch.knock(Vector2(14.0, 12.5)), "a drowned can shove Charlie")
-	_check(not ch.knock(Vector2(14.0, 12.5)), "but not twice in a row")
-	for i in 10:
-		ch.walk(Vector2.ZERO, 0.05)
-	_check(ch.gpos.x > 15.0, "the shove throws him away from the drowned")
-	_check(fog.lights[ch.light_index].rate < Charlie.LANTERN_RATE * 0.5, "his lantern gutters after a shove")
-	for i in 100:
-		ch.walk(Vector2.ZERO, 0.05)
-	_check(is_equal_approx(fog.lights[ch.light_index].rate, Charlie.LANTERN_RATE), "and burns bright again a few seconds later")
-	# supplies: wreckage washes up on shore tiles, he picks it up by walking over it
-	var stock := Stock.new()
-	var sup := Supplies.new(isle, layer)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 7
-	var made := sup.wash_up(rng)
-	var totals := {"planks": 0, "glow_dust": 0, "bog_gas": 0, "scrap": 0}
-	var on_shore := true
-	for p in made:
-		totals[p.kind] += p.amount
-		var c := Vector2i(floor(p.gpos.x), floor(p.gpos.y))
-		on_shore = on_shore and isle.shore_mask(c) != 0 and ch.can_stand(p.gpos)
-	_check(totals.planks == 6 and totals.glow_dust == 2 and totals.bog_gas == 2 and totals.scrap >= 2,
-			"dawn washes up 6 Planks, 2 Glow Dust, 2 Bog Gas and some Scrap")
-	_check(on_shore, "wreckage lies on shore tiles Charlie can reach")
-	_check(stock.have.planks == Stock.START.planks, "nothing lands in the stock by itself")
-	var p0: Pickup = made[0]
-	ch.picked_up.connect(func(p: Pickup) -> void: sup.take(p, stock))
-	ch.gpos = p0.gpos + Vector2(2, 0)
-	_check(ch.gather(sup.pickups) == 0, "too far away: nothing picked up")
-	ch.gpos = p0.gpos + Vector2(0.3, 0)
-	_check(ch.gather(sup.pickups) >= 1 and stock.have.planks == Stock.START.planks + 2,
-			"walking over a pile of planks puts them in the stock")
-	# drops from the drowned, moved onto land when they fall in the water
-	var drops := 0
-	for i in 200:
-		if sup.drop_from(EnemyTypes.Kind.BLOATED_SAILOR, Vector2(15.5, 13.5), rng) != null:
-			drops += 1
-	_check(drops > 40 and drops < 120, "a put-down sailor drops Scrap now and then (%d of 200)" % drops)
-	var wet := sup.nearest_land(Vector2(8.5, 12.5))
-	_check(wet.x >= 0.0 and ch.can_stand(wet), "a drop in the water lands on the nearest shore")
-	# mending a barricade
-	var lanes: LanePaths = w.lanes
-	stock.have.scrap = 1
-	var b := TowerBuilder.new(isle, fog, stock, w.director, layer, lanes)
-	var bar: Barricade = b.build(Vector2i(13, 17), TowerTypes.Kind.SPIKE_BARRICADE)
-	bar.hit(150.0)
-	ch.gpos = Vector2(13.5, 16.2)
-	_check(ch.barricade_to_mend(b.towers) == bar, "Charlie can reach a damaged barricade next to him")
-	bar.mend(Charlie.MEND_HP)
-	_check(is_equal_approx(bar.hp, 110.0), "mending puts back 60 HP")
-	b.clear()
-	sup.clear()
-	layer.free()
-	_free_world(w)

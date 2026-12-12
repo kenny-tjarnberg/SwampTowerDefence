@@ -3,7 +3,7 @@ extends Node2D
 ## The Fog Bellows: built beside a lane, it squeezes out bog gas that thickens the fog
 ## along 6 tiles of that lane (doc: +2 fog levels). Fog slows the drowned and turns
 ## them round, but it also hides them from the Lantern Posts: that is the trade-off.
-## It burns 1 Bog Gas a night; without one it sits idle that night.
+## It works from the start of each night.
 ## Art (art/CREDITS.md): 3 frames (idle, half, shut with a puff) and a 4-frame fog
 ## blast that streams out of its nozzle down the lane; code only swaps, flips and fades.
 
@@ -21,7 +21,7 @@ const PUFF_TIME := 0.7
 
 var cell := Vector2i.ZERO
 var lane_tiles: Array[Vector2i] = []   ## the 6 lane tiles it fills with fog
-var active := false                     ## paid its Bog Gas tonight
+var active := false                     ## working tonight
 var cooldown := 0.0
 var puffs := 0
 var fog: FogGrid

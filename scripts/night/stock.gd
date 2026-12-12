@@ -1,13 +1,18 @@
 class_name Stock
 extends RefCounted
-## What the Keeper has to build with. Doc: start 12 Planks, 4 Glow Dust, 3 Bog Gas;
-## each dawn pays 6 Planks, 2 Glow Dust, 2 Bog Gas and 1-4 Scrap.
+## What the Keeper builds with: Glow Dust, the one currency (owner: "easy and to the
+## point"). Every drowned put down pays some, every dawn pays more. Numbers are picks.
 
-const START := {"planks": 12, "glow_dust": 4, "bog_gas": 3, "scrap": 0}
-const DAWN_PAY := {"planks": 6, "glow_dust": 2, "bog_gas": 2}
-const DAWN_SCRAP := Vector2i(1, 4)
+const START := 12
+const DAWN_PAY := 3
+## Glow Dust for putting each kind of drowned down, and the chance a small one drops any
+## (a pick: at 1 a kill the towers snowballed and a Tide could not be lost).
+const KILL_PAY := {
+	EnemyTypes.Kind.BLOATED_SAILOR: 1, EnemyTypes.Kind.BONE_CRAB: 1, EnemyTypes.Kind.BLOATED_CAPTAIN: 6,
+}
+const DROP_CHANCE := 0.1
 
-var have := {}
+var dust := START
 
 
 func _init() -> void:
@@ -15,34 +20,34 @@ func _init() -> void:
 
 
 func reset() -> void:
-	have = START.duplicate()
+	dust = START + Mods.start_dust
 
 
-func can_pay(cost: Dictionary) -> bool:
-	for k in cost:
-		if have.get(k, 0) < cost[k]:
-			return false
-	return true
+func can_pay(cost: int) -> bool:
+	return dust >= cost
 
 
 ## Takes the cost if there is enough; returns whether it did.
-func pay(cost: Dictionary) -> bool:
+func pay(cost: int) -> bool:
 	if not can_pay(cost):
 		return false
-	for k in cost:
-		have[k] -= cost[k]
+	dust -= cost
 	return true
 
 
-## The dawn's pay after a night survived; returns the Scrap found.
-func dawn(rng: RandomNumberGenerator) -> int:
-	for k in DAWN_PAY:
-		have[k] += DAWN_PAY[k]
-	var scrap := rng.randi_range(DAWN_SCRAP.x, DAWN_SCRAP.y)
-	have.scrap += scrap
-	return scrap
+## The pay for one drowned put down (the Salvage Hook can add one).
+func kill(kind: int, rng: RandomNumberGenerator) -> int:
+	var got: int = KILL_PAY.get(kind, 1)
+	if kind != EnemyTypes.Kind.BLOATED_CAPTAIN and rng.randf() >= DROP_CHANCE:
+		got = 0
+	if got > 0 and Mods.kill_bonus > 0.0 and rng.randf() < Mods.kill_bonus:
+		got += 1
+	dust += got
+	return got
 
 
-func line() -> String:
-	return "Planks %d   Glow Dust %d   Bog Gas %d   Scrap %d" % [
-			have.planks, have.glow_dust, have.bog_gas, have.scrap]
+## The pay at dawn after a night survived.
+func dawn() -> int:
+	var got := DAWN_PAY + Mods.dawn_dust
+	dust += got
+	return got
