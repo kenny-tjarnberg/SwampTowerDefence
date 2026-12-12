@@ -2,7 +2,27 @@ class_name TowerTypes
 ## Tower numbers. First pass from the design doc ("First-pass numbers"); values marked
 ## "pick" are prototype choices, listed in docs/numbers.md.
 
-enum Kind { LANTERN_POST }
+enum Kind { LANTERN_POST, FOG_BELLOWS, SPIKE_BARRICADE }
+
+const KIND_NAMES := {
+	Kind.LANTERN_POST: "Lantern Post", Kind.FOG_BELLOWS: "Fog Bellows", Kind.SPIKE_BARRICADE: "Spike Barricade",
+}
+const COSTS := {
+	Kind.LANTERN_POST: {"planks": 3, "glow_dust": 1},
+	Kind.FOG_BELLOWS: {"planks": 4},
+	Kind.SPIKE_BARRICADE: {"planks": 4},
+}
+const COST_TEXT := {
+	Kind.LANTERN_POST: "3 Planks, 1 Glow Dust",
+	Kind.FOG_BELLOWS: "4 Planks, then 1 Bog Gas a night",
+	Kind.SPIKE_BARRICADE: "4 Planks",
+}
+
+## Fog Bellows (doc: 4 Planks + 1 Bog Gas a night, +2 fog along 6 tiles of a lane).
+## Squeezes every `every` s (pick); must stand within `near` tiles of a walking lane (pick).
+const BELLOWS := {"fog": 2.0, "every": 12.0, "lane_len": 6, "near": 2.0, "gas_per_night": 1}
+## Spike Barricade (doc: 4 Planks, 200 HP, blocks the beach lane).
+const BARRICADE := {"hp": 200.0}
 
 ## Lantern Post stages: 1, 2, 3, then tier 4 down one of two paths.
 enum Stage { T1, T2, T3, LENS, BURNER }
@@ -10,7 +30,7 @@ enum Stage { T1, T2, T3, LENS, BURNER }
 ## Light towers lose range in fog and can't fire into Thick fog (design doc fog table).
 const FOG_RANGE := [1.0, 0.8, 0.5, 0.5]
 
-const LANTERN_COST := {"planks": 3, "glow_dust": 1}
+const LANTERN_COST := {"planks": 3, "glow_dust": 1}  # = COSTS[Kind.LANTERN_POST]
 ## Scrap to reach each stage (doc: upgrades 2 / 4 / 6 Scrap).
 const UPGRADE_SCRAP := {Stage.T2: 2, Stage.T3: 4, Stage.LENS: 6, Stage.BURNER: 6}
 

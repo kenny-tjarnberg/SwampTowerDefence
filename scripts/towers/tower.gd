@@ -14,7 +14,7 @@ const ART_SCALE := 0.44
 const FOOT_TO_CENTRE := 14.0      # art px from the picture's bottom to the tile centre
 const PULSE := preload("res://art/fx/lantern_pulse.png")
 const PULSE_FRAMES := 4
-const PULSE_RING_PX := 69.0       # width of the last ring in the art
+const PULSE_RING_PX := 120.0      # width of the ring in every frame of the art
 const PULSE_TIME := 0.4           # seconds the pulse plays
 const LIGHT_RATE := 1.0           # fog levels per second its light burns
 
@@ -103,10 +103,14 @@ func _show_pulse() -> void:
 	fx.position = position
 	# a ground circle of radius r tiles is r * sqrt(2) * 64 px wide on screen
 	var s := reach() * sqrt(2.0) * Iso.TILE_W / PULSE_RING_PX
-	fx.scale = Vector2(s, s)
+	fx.scale = Vector2(s, s) * 0.25
+	fx.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	pulse_layer.add_child(fx)
 	var tw := fx.create_tween()
 	tw.tween_property(fx, "frame", PULSE_FRAMES - 1, PULSE_TIME).from(0)
+	# the rings are all one size, thinning: the sprite grows out to the reach
+	tw.parallel().tween_property(fx, "scale", Vector2(s, s), PULSE_TIME).set_ease(Tween.EASE_OUT) \
+			.set_trans(Tween.TRANS_QUAD)
 	tw.parallel().tween_property(fx, "modulate:a", 0.0, PULSE_TIME).from(1.0) \
 			.set_ease(Tween.EASE_IN)
 	tw.tween_callback(fx.queue_free)

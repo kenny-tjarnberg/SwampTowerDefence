@@ -33,6 +33,7 @@ func _initialize() -> void:
 	_test_zap()
 	_test_towers()
 	_test_decor()
+	_test_bellows_and_barricade()
 	_test_iso()
 	# smoke test: the real scene runs for a few frames
 	_scene = load("res://scenes/main.tscn").instantiate()
@@ -470,7 +471,7 @@ func _test_towers() -> void:
 	var t := b.build(spot)
 	_check(t != null and stock.have.planks == 9 and stock.have.glow_dust == 3,
 			"a Lantern Post costs 3 Planks and 1 Glow Dust")
-	_check(b.why_not(spot) == "already built on", "one tower per tile")
+	_check(b.why_not(spot) == "already taken", "one tower per tile")
 	_check(t.get_parent() == d and d.y_sort_enabled, "towers sort by depth with the drowned")
 	# the pulse hurts every drowned in reach at once, and nothing outside it
 	var near := d.spawn(EnemyTypes.Kind.BLOATED_SAILOR, Vector2i(17, 12))
@@ -540,4 +541,52 @@ func _test_decor() -> void:
 			buildable = true
 	_check(ok, "rotten trees and flooded things stay off the lanes")
 	_check(not buildable, "and off the ground you build on, the beaches and the channel")
+	_free_world(w)
+
+
+func _test_bellows_and_barricade() -> void:
+	var w := _world()
+	var fog: FogGrid = w.fog
+	var d: NightDirector = w.director
+	var lanes: LanePaths = w.lanes
+	var stock := Stock.new()
+	stock.have.planks = 40
+	var fx := Node2D.new()
+	root.add_child(fx)
+	var b := TowerBuilder.new(w.isle, fog, stock, d, fx, lanes)
+	# Fog Bellows: beside a lane, 4 Planks, 1 Bog Gas a night, +2 fog on 6 lane tiles
+	_check(b.why_not(Vector2i(4, 3), TowerTypes.Kind.FOG_BELLOWS) != "", "Fog Bellows must stand beside a lane")
+	var bell_cell := Vector2i(27, 11)
+	_check(b.why_not(bell_cell, TowerTypes.Kind.FOG_BELLOWS) == "", "Fog Bellows can stand beside the east lane")
+	var bell: FogBellows = b.build(bell_cell, TowerTypes.Kind.FOG_BELLOWS)
+	_check(stock.have.planks == 36 and bell.lane_tiles.size() == 6, "Fog Bellows costs 4 Planks and covers 6 lane tiles")
+	_check(b.start_night() == 0 and bell.active and stock.have.bog_gas == 2, "each night it burns 1 Bog Gas")
+	var before := 0.0
+	for c in bell.lane_tiles:
+		before += fog.get_fog(c)
+	bell.puff()
+	var after := 0.0
+	for c in bell.lane_tiles:
+		after += fog.get_fog(c)
+	_check(is_equal_approx(after - before, 12.0), "a squeeze adds 2 fog levels on each of its 6 lane tiles")
+	stock.have.bog_gas = 0
+	_check(b.start_night() == 1 and not bell.active, "with no Bog Gas it sits idle that night")
+	fog.fill(0.0)
+	# Spike Barricade: on the lane, 200 HP, walkers stop and bash it
+	_check(b.why_not(Vector2i(0, 0), TowerTypes.Kind.SPIKE_BARRICADE) != "", "no barricade on water")
+	var bridge := Vector2i(13, 17)
+	var bar: Barricade = b.build(bridge, TowerTypes.Kind.SPIKE_BARRICADE)
+	_check(bar != null and lanes.blockers.has(bridge) and stock.have.planks == 32, "a barricade on the south bridge costs 4 Planks")
+	d.state = NightDirector.State.NIGHT
+	var s := d.spawn(EnemyTypes.Kind.BLOATED_SAILOR, Vector2i(13, 19))
+	_run(d, 12.0)
+	_check(s.current_tile() == Vector2i(13, 18) and s.bashing and bar.hp < 200.0,
+			"a walker stops at the barricade and bashes it")
+	_run(d, 20.0)
+	_check(not lanes.blockers.has(bridge) and not is_instance_valid(bar) or bar.done,
+			"the barricade breaks after enough bashing")
+	_run(d, 3.0)
+	_check(s.current_tile().y < 18, "then the walker goes on over the bridge")
+	b.clear()
+	fx.free()
 	_free_world(w)

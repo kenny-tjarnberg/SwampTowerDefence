@@ -11,6 +11,7 @@ const STATS := {
 		"speed": 0.6,          # tiles per second
 		"route": LanePaths.Route.WALK,
 		"radius": 15.0,        # placeholder body size, px
+		"bash": 12.0,          # damage per second to a barricade in its way (pick)
 		"color": Color("7d8a6e"),
 	},
 	Kind.BONE_CRAB: {
@@ -19,6 +20,7 @@ const STATS := {
 		"speed": 1.6,
 		"route": LanePaths.Route.WALK,
 		"radius": 9.0,
+		"bash": 6.0,
 		"color": Color("d9d2bb"),
 	},
 }

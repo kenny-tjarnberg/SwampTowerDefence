@@ -26,9 +26,8 @@ const ZOOM_MAX := 3.0
 const ZOOM_STEP := 1.15           # per wheel notch or key press
 const PAN_SPEED := 600.0          # screen px per second with the arrow keys
 const HUD_W := 330.0              # the text panel on the right
-## The range ring is the pulse art's second frame, a clean ring RING_PX wide.
-const RING_FRAME := 1
-const RING_PX := 56.0
+## The range ring art (art/fx/range_ring.png) is a ring RING_PX wide.
+const RING_PX := 232.0
 
 var fog := FogGrid.new(IsleMap.WIDTH, IsleMap.HEIGHT)
 var isle: IsleMap
@@ -57,6 +56,7 @@ var pulse_layer: Node2D
 var ghost: Sprite2D
 var range_ring: Sprite2D
 var building := false
+var build_kind := TowerTypes.Kind.LANTERN_POST
 var selected: Tower
 var notice := ""
 var _notice_time := 0.0
@@ -105,21 +105,19 @@ func _ready() -> void:
 	pulse_layer = Node2D.new()
 	pulse_layer.position = MAP_ORIGIN
 	add_child(pulse_layer)
-	builder = TowerBuilder.new(isle, fog, stock, director, pulse_layer)
+	builder = TowerBuilder.new(isle, fog, stock, director, pulse_layer, lanes)
 	director.night_cleared.connect(_on_dawn)
+	director.night_started.connect(_on_night_started)
 	ghost = Sprite2D.new()
-	ghost.texture = preload("res://art/towers/lantern_post_1.png")
 	ghost.centered = false
-	ghost.scale = Vector2(1, 1) * TowerTypes.LANTERN[TowerTypes.Stage.T1].height / 100.0  # tier 1 art is 100 px tall
 	ghost.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	ghost.offset = Vector2(-ghost.texture.get_width() / 2.0, -ghost.texture.get_height() + Tower.FOOT_TO_CENTRE)
 	ghost.visible = false
 	pulse_layer.add_child(ghost)
-	range_ring = Sprite2D.new()  # a frame of the pulse art, held still
-	range_ring.texture = Tower.PULSE
-	range_ring.hframes = Tower.PULSE_FRAMES
-	range_ring.frame = RING_FRAME
-	range_ring.modulate = Color(1, 1, 1, 0.3)
+	_set_build_kind(TowerTypes.Kind.LANTERN_POST)
+	range_ring = Sprite2D.new()  # art/fx/range_ring.png
+	range_ring.texture = preload("res://art/fx/range_ring.png")
+	range_ring.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	range_ring.modulate = Color(1, 1, 1, 0.6)
 	range_ring.visible = false
 	pulse_layer.add_child(range_ring)
 
@@ -264,13 +262,16 @@ func _update_build_view() -> void:
 	ghost.visible = building and fog.in_bounds(cell)
 	if ghost.visible:
 		ghost.position = isle.grid_to_local(Vector2(cell) + Vector2(0.5, 0.5))
-		ghost.modulate = Color(1, 1, 1, 0.7) if builder.why_not(cell) == "" else Color(1, 0.4, 0.35, 0.5)
+		ghost.modulate = Color(1, 1, 1, 0.7) if builder.why_not(cell, build_kind) == "" \
+				else Color(1, 0.4, 0.35, 0.5)
 	var shown: Tower = selected
-	if building and ghost.visible:
+	var ghost_ring := ghost.visible and build_kind == TowerTypes.Kind.LANTERN_POST
+	if building:
 		shown = null
+	if ghost_ring:
 		range_ring.position = ghost.position
 		_size_ring(TowerTypes.LANTERN[TowerTypes.Stage.T1].range * TowerTypes.FOG_RANGE[fog.level(cell)])
-	range_ring.visible = ghost.visible or (shown != null and is_instance_valid(shown))
+	range_ring.visible = ghost_ring or (shown != null and is_instance_valid(shown))
 	if shown != null and is_instance_valid(shown):
 		range_ring.position = shown.position
 		_size_ring(shown.reach())
@@ -283,18 +284,50 @@ func _size_ring(reach_tiles: float) -> void:
 
 func _click(cell: Vector2i) -> void:
 	if building:
-		var why := builder.why_not(cell)
+		var why := builder.why_not(cell, build_kind)
 		if why != "":
 			_say("Can't build there: " + why)
 			return
-		selected = builder.build(cell)
-		lanes.update_costs()
+		var t := builder.build(cell, build_kind)
+		selected = t as Tower
+		if t is FogBellows:
+			t.active = director.state == NightDirector.State.NIGHT and stock.pay({"bog_gas": 1})
+			_say("Fog Bellows built: it burns 1 Bog Gas a night" +
+					("" if t.active or director.state != NightDirector.State.NIGHT else " (no Bog Gas: idle tonight)"))
 		return
-	selected = builder.tower_at(cell)
+	selected = builder.lantern_at(cell)
+
+
+## Which tower B / 1 / 2 / 3 builds; the ghost shows its art.
+func _set_build_kind(kind: int) -> void:
+	build_kind = kind
+	ghost.hframes = 1
+	ghost.frame = 0
+	match kind:
+		TowerTypes.Kind.LANTERN_POST:
+			ghost.texture = preload("res://art/towers/lantern_post_1.png")
+			ghost.scale = Vector2.ONE * TowerTypes.LANTERN[TowerTypes.Stage.T1].height / 100.0  # art is 100 px tall
+			ghost.offset = Vector2(-ghost.texture.get_width() / 2.0, -ghost.texture.get_height() + Tower.FOOT_TO_CENTRE)
+		TowerTypes.Kind.FOG_BELLOWS:
+			ghost.texture = FogBellows.ART
+			ghost.hframes = FogBellows.FRAMES
+			ghost.scale = Vector2.ONE * FogBellows.SCALE
+			ghost.offset = Vector2(-FogBellows.FRAME.x / 2.0, -FogBellows.FOOT_ROW)
+		TowerTypes.Kind.SPIKE_BARRICADE:
+			ghost.texture = Barricade.ART
+			ghost.hframes = 2
+			ghost.scale = Vector2.ONE * Barricade.SCALE
+			ghost.offset = Vector2(-Barricade.FRAME.x / 2.0, -Barricade.FOOT_ROW)
+
+
+func _on_night_started(_night: int) -> void:
+	var idle := builder.start_night()
+	if idle > 0:
+		_say("%d Fog Bellows idle tonight: no Bog Gas" % idle)
 
 
 func _upgrade(alt: bool) -> void:
-	var t: Tower = selected if selected != null else builder.tower_at(_mouse_cell())
+	var t: Tower = selected if selected != null else builder.lantern_at(_mouse_cell())
 	if t == null:
 		_say("Pick a tower first (left click on it)")
 		return
@@ -381,8 +414,14 @@ func _unhandled_input(event: InputEvent) -> void:
 				try_again()
 			else:
 				director.start_night()
-		KEY_B:
-			building = not building
+		KEY_B, KEY_1, KEY_2, KEY_3:
+			var kind := TowerTypes.Kind.LANTERN_POST
+			if event.keycode == KEY_2:
+				kind = TowerTypes.Kind.FOG_BELLOWS
+			elif event.keycode == KEY_3:
+				kind = TowerTypes.Kind.SPIKE_BARRICADE
+			building = not (building and kind == build_kind) if event.keycode != KEY_B else not building
+			_set_build_kind(kind)
 			if building:
 				selected = null
 		KEY_ESCAPE:
@@ -540,7 +579,7 @@ func _update_hud() -> void:
 	if fog.in_bounds(mc):
 		var lv := fog.level(mc)
 		under = "Under mouse: %.2f  (%s)" % [fog.get_fog(mc), FogGrid.LEVEL_NAMES[lv]]
-	var mode := "BUILD: Lantern Post (3 Planks, 1 Glow Dust)" if building else ""
+	var mode := ("BUILD: %s (%s)" % [TowerTypes.KIND_NAMES[build_kind], TowerTypes.COST_TEXT[build_kind]]) if building else ""
 	var picked := ""
 	if selected != null and is_instance_valid(selected):
 		var nxt := TowerTypes.next_stage(selected.stage)
@@ -562,7 +601,8 @@ func _update_hud() -> void:
 		notice if _notice_time > 0.0 else "",
 		"",
 		"Enter       start night / try again",
-		"B           build a Lantern Post",
+		"B or 1      build a Lantern Post",
+		"2  3        build Fog Bellows / Barricade",
 		"Click / U   pick a tower / upgrade it",
 		"Right, Esc  stop building",
 		"Wheel, + -  zoom    Home  reset view",
@@ -596,9 +636,19 @@ func _read_cmdline() -> void:
 			speed = float(a.trim_prefix("--speed="))
 		elif a.begins_with("--zoom="):
 			zoom_at(float(a.trim_prefix("--zoom=")), get_viewport_rect().size / 2.0)
+		elif a.begins_with("--look="):  # centre the camera on a grid point, e.g. --look=13,17
+			var p := a.trim_prefix("--look=").split(",")
+			cam.position = MAP_ORIGIN + isle.grid_to_local(Vector2(float(p[0]), float(p[1])))
+		elif a == "--rich":
+			stock.have.planks = 40
+			stock.have.glow_dust = 10
+			stock.have.bog_gas = 6
 		elif a == "--towers":  # a Lantern Post by each bridge, for previews
 			for c in [Vector2i(19, 12), Vector2i(13, 15), Vector2i(28, 9), Vector2i(3, 20)]:
 				builder.build(c)
+		elif a == "--defences":  # a Spike Barricade on the south bridge, Fog Bellows by the east lane
+			builder.build(Vector2i(13, 17), TowerTypes.Kind.SPIKE_BARRICADE)
+			builder.build(Vector2i(27, 11), TowerTypes.Kind.FOG_BELLOWS)
 		elif a.begins_with("--scrap="):
 			stock.have.scrap = int(a.trim_prefix("--scrap="))
 		elif a == "--upgrade":  # the first tower up to the Burner

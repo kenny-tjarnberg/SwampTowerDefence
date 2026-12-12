@@ -56,3 +56,15 @@ Not yet: thick-fog drowned hitting each other (doc), swimmers (Gar Swimmer comes
 | Fog burn | burns fog radius 1 at 1 level/s | doc radius, rate a pick |
 | Upgrades | tier 2: 2 Scrap, +30% damage; tier 3: 4 Scrap, +30% reach | doc |
 | Tier 4 | 6 Scrap: Lighthouse Lens +30% reach again, or Burner Lantern +30% damage and burns fog radius 2 | pick |
+
+## Milestone 3: Fog Bellows and Spike Barricade
+
+| Thing | Number | Source |
+|---|---|---|
+| Fog Bellows cost | 4 Planks, then 1 Bog Gas each night (idle that night without one) | doc |
+| Fog Bellows push | +2 fog on 6 tiles of the nearest walking lane, toward the cabin | doc |
+| Fog Bellows squeeze | every 12 s, first one 2 s into the night | pick |
+| Fog Bellows placement | dry lit ground within 2 tiles of a walking lane | pick |
+| Spike Barricade cost / HP | 4 Planks, 200 HP | doc |
+| Spike Barricade placement | on a walking lane (ground, beach, mud or bridge), lit | pick |
+| Bashing | Bloated Sailor 12 HP/s, Bone Crab 6 HP/s | pick |
